@@ -188,6 +188,18 @@ class Separacion(db.Model):
     boucher = db.Column(db.String(200))
     activa = db.Column(db.Boolean, default=True)
 
+class ActividadUsuario(db.Model):
+    __tablename__ = "actividad_usuario"
+
+    id = db.Column(db.BigInteger, primary_key=True)
+    usuario_id = db.Column(db.Integer, db.ForeignKey("usuarios.id"), nullable=False)
+    fecha = db.Column(db.DateTime(timezone=True), nullable=False, server_default=db.func.now())
+    proyecto = db.Column(db.String(200))
+    detalle = db.Column(db.Text, nullable=False)
+
+    __table_args__ = (
+        db.Index("actividad_usuario_reciente_idx", usuario_id, id.desc()),
+    )
 
 # ---------------- HISTORIAL ----------------
 class Historial(db.Model):

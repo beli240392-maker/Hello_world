@@ -8,7 +8,8 @@ from models import db, Cliente, Lote, Compra, Pago, Cuota, Separacion, Historial
 from datetime import datetime, timedelta, date
 from flask_login import LoginManager, login_user, logout_user, login_required, current_user
 from flask_login import LoginManager
-from models import Usuario
+from models import Usuario, ActividadUsuario
+from flask import g, template_rendered
 from werkzeug.security import check_password_hash, generate_password_hash
 from flask import Flask
 from flask_login import logout_user, login_required
@@ -1511,6 +1512,7 @@ def registrar_compra():
             cliente_guardado = cliente.id
 
             # Guardar cliente, compra, cuotas y estado juntos.
+            _anotar_operacion("Registró una compra", lote)
             db.session.commit()
 
         except (ValueError, TypeError) as error:
@@ -1752,7 +1754,8 @@ def registrar_separacion():
 
             lote.estado = "separado"
             cliente_guardado = cliente.id
-
+            
+            _anotar_operacion("Registró una separación", lote)
             db.session.commit()
 
         except (ValueError, TypeError) as error:
@@ -2081,6 +2084,7 @@ def pagar_cuota():
 
         cancelada = compra.verificar_cancelacion()
 
+        _anotar_operacion("Registró un pago de cuotas", compra.lote)
         db.session.commit()
 
     except ValueError as exc:
@@ -2214,6 +2218,7 @@ def pagar_todas_cuotas(compra_id):
                 cuota.pago_id = pago.id
             
             # Verificar si se completó el pago total
+            _anotar_operacion("Registró el pago de todas las cuotas pendientes", compra.lote)
             if compra.verificar_cancelacion():
                 db.session.commit()
                 flash(f"🎉 ¡Felicidades! Todas las cuotas pagadas y compra TOTALMENTE CANCELADA. Descuento por pago anticipado: S/ {interes_proporcional:.2f}", "success")
@@ -2316,6 +2321,7 @@ def liberar_lote(id, tipo):
             lote, registro, tipo, motivo
         )
 
+        _anotar_operacion("Liberó el lote", lote)
         db.session.commit()
 
         flash(
@@ -2415,6 +2421,7 @@ def liberar_separacion(sep_id):
             eliminar_separacion=True
         )
 
+        _anotar_operacion("Liberó una separación", lote)
         db.session.commit()
 
         flash(
@@ -4055,6 +4062,98 @@ def corregir_pago_cuotas():
     )
 
     return redirect(destino)
+
+# ------------------- ACTIVIDAD DE USUARIOS -------------------
+
+def _datos_actividad(accion, lote=None, cliente=None, proyecto=None):
+    if proyecto is None:
+        proyecto_id = (
+            lote.lotizacion_id if lote is not None
+            else session.get("lotizacion_id")
+        )
+        if proyecto_id is not None:
+            proyecto = db.session.get(Lotizacion, proyecto_id)
+
+    detalle = accion
+    if lote is not None:
+        detalle += f" · Mz. {lote.manzana}, lote {lote.numero}"
+    if cliente is not None:
+        nombre_completo = f"{cliente.nombre or ''} {cliente.apellidos or ''}".strip()
+        detalle += f" · {nombre_completo or f'Cliente #{cliente.id}'}"
+
+    return {
+        "usuario_id": current_user.id,
+        "proyecto": proyecto.nombre if proyecto is not None else None,
+        "detalle": detalle,
+    }
+
+
+def _anotar_operacion(accion, lote):
+    db.session.add(ActividadUsuario(**_datos_actividad(accion, lote=lote)))
+
+
+@template_rendered.connect_via(app)
+def _detectar_consulta_usuario(sender, template, context, **extra):
+    if request.method != "GET" or not current_user.is_authenticated:
+        return
+
+    pantallas = {
+        ("detalle_lote", "detalle_lote.html"): "Abrió el detalle del lote",
+        ("ver_cliente", "ver_cliente.html"): "Consultó la ficha del cliente",
+        ("detalle_cuotas", "detalle_cuotas.html"): "Consultó el cronograma de cuotas",
+        ("registrar_compra", "registrar_compra.html"): "Abrió el formulario de compra",
+        ("registrar_separacion", "registrar_separacion.html"): "Abrió el formulario de separación",
+    }
+
+    accion = pantallas.get((request.endpoint, template.name))
+    if accion is None:
+        return
+
+    lote = context.get("lote")
+    compra = context.get("compra")
+    if lote is None and compra is not None:
+        lote = compra.lote
+
+    cliente = context.get("cliente") if request.endpoint == "ver_cliente" else None
+    if request.endpoint == "ver_cliente" and cliente is None:
+        return
+
+    g.consulta_actividad = _datos_actividad(
+        accion, lote=lote, cliente=cliente, proyecto=context.get("lotizacion")
+    )
+
+
+@app.after_request
+def _guardar_consulta_usuario(respuesta):
+    datos = getattr(g, "consulta_actividad", None)
+    if datos is not None and respuesta.status_code == 200:
+        try:
+            with db.engine.begin() as conexion:
+                conexion.execute(ActividadUsuario.__table__.insert(), datos)
+        except Exception:
+            app.logger.exception("No se pudo registrar la pantalla consultada")
+    return respuesta
+
+
+@app.route("/superadmin/usuarios/<int:usuario_id>/actividad")
+@login_required
+@superadmin_required
+def ver_actividad_usuario(usuario_id):
+    usuario = Usuario.query.get_or_404(usuario_id)
+    registros = (
+        ActividadUsuario.query
+        .filter_by(usuario_id=usuario.id)
+        .order_by(ActividadUsuario.id.desc())
+        .limit(100)
+        .all()
+    )
+
+    return render_template(
+        "actividad_usuario.html",
+        usuario=usuario,
+        registros=registros,
+        zona_peru=lima,
+    )
 
 
 @app.route("/superadmin")
@@ -8038,6 +8137,7 @@ def cambiar_titular(compra_id):
         ))
 
         compra.cliente_id = nuevo.id
+        _anotar_operacion("Cambió el titular de la compra", lote)
 
         # Confirmar cliente, transferencia e historial juntos.
         db.session.commit()

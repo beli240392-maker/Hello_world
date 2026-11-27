@@ -518,9 +518,16 @@
                     <div class="small text-muted">
                       {{ u.ultimo_login.strftime("%H:%M") }}
                     </div>
-                  {% else %}
+                                    {% else %}
                     <span class="text-muted small">Nunca</span>
                   {% endif %}
+
+                  <div class="mt-2">
+                    <a href="{{ url_for('ver_actividad_usuario', usuario_id=u.id) }}"
+                       class="btn btn-sm btn-outline-primary">
+                      Ver actividad
+                    </a>
+                  </div>
                 </td>
 
                 <td class="text-center">

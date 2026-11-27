@@ -1,0 +1,172 @@
+{% extends "base.html" %}
+{% block content %}
+
+<style>
+  .actividad-panel .act-avatar {
+    width: 48px;
+    height: 48px;
+    flex: 0 0 48px;
+    display: grid;
+    place-items: center;
+    border-radius: 14px;
+    background: #dbeafe;
+    color: #174ea6;
+    font-size: 1.15rem;
+    font-weight: 700;
+  }
+
+  .actividad-panel .act-dia {
+    padding: .55rem 1rem;
+    background: #f3f6fa;
+    color: #475569;
+    border-block: 1px solid #e2e8f0;
+    font-size: .82rem;
+    font-weight: 700;
+  }
+
+  .actividad-panel .act-fila {
+    display: grid;
+    grid-template-columns: 4rem minmax(0, 1fr) minmax(7rem, auto);
+    align-items: center;
+    gap: .3rem 1rem;
+    padding: .75rem 1rem;
+  }
+
+  .actividad-panel .act-fila + .act-fila {
+    border-top: 1px solid #edf0f4;
+  }
+
+  .actividad-panel .act-hora {
+    color: #475569;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .actividad-panel .act-proyecto {
+    color: #475569;
+    text-align: right;
+  }
+
+  @media (max-width: 575px) {
+    .actividad-panel .act-fila {
+      grid-template-columns: 3rem minmax(0, 1fr);
+      align-items: start;
+      column-gap: .65rem;
+    }
+    .actividad-panel .act-proyecto {
+      grid-column: 2;
+      text-align: left;
+    }
+  }
+</style>
+
+{% set resumen = namespace(consultas=0, operaciones=0) %}
+{% for r in registros %}
+  {% if r.detalle.startswith(('Abrió ', 'Consultó ')) %}
+    {% set resumen.consultas = resumen.consultas + 1 %}
+  {% elif r.detalle.startswith(('Registró ', 'Liberó ', 'Cambió ')) %}
+    {% set resumen.operaciones = resumen.operaciones + 1 %}
+  {% endif %}
+{% endfor %}
+
+<div class="actividad-panel py-3">
+
+  <div class="d-flex align-items-center justify-content-between flex-wrap gap-3 mb-3">
+    <div class="d-flex align-items-center gap-3">
+      <div class="act-avatar" aria-hidden="true">
+        {{ usuario.username[:1]|upper }}
+      </div>
+      <div>
+        <div class="small fw-semibold text-primary">Superadmin / Actividad</div>
+        <h1 class="h3 fw-bold mb-0 text-break">{{ usuario.username }}</h1>
+      </div>
+    </div>
+
+    <a href="{{ url_for('panel_superadmin') }}"
+       class="btn btn-outline-secondary btn-sm">
+      ← Volver al panel
+    </a>
+  </div>
+
+  <div class="row g-2 mb-3">
+    {% for titulo, cantidad, color in [
+      ('Registros visibles', registros|length, 'dark'),
+      ('Consultas', resumen.consultas, 'primary'),
+      ('Operaciones', resumen.operaciones, 'success')
+    ] %}
+      <div class="col-4">
+        <div class="card h-100 shadow-sm border-0 border-start border-4 border-{{ color }}">
+          <div class="card-body p-2 p-sm-3">
+            <div class="small text-muted">{{ titulo }}</div>
+            <div class="fs-4 fw-bold text-{{ color }}">{{ cantidad }}</div>
+          </div>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+
+  <section class="card border-0 shadow-sm rounded-3 overflow-hidden">
+    <div class="card-header bg-dark text-white px-3 py-3
+                d-flex justify-content-between align-items-center flex-wrap gap-1">
+      <h2 class="h6 fw-bold mb-0">Historial de actividad</h2>
+      <small class="text-white-50">Últimos 100 registros · Hora de Perú</small>
+    </div>
+
+    {% set grupo = namespace(dia='') %}
+
+    {% for r in registros %}
+      {% set fecha = r.fecha.astimezone(zona_peru) %}
+      {% set dia = fecha.strftime('%d/%m/%Y') %}
+      {% set partes = r.detalle.split(' · ', 1) %}
+      {% set accion = partes[0] %}
+
+      {% if dia != grupo.dia %}
+        <h3 class="act-dia mb-0">{{ dia }}</h3>
+        {% set grupo.dia = dia %}
+      {% endif %}
+
+      {% if accion.startswith(('Abrió ', 'Consultó ')) %}
+        {% set etiqueta, estilo = 'Consulta', 'bg-light text-secondary border' %}
+      {% elif accion.startswith('Liberó ') %}
+        {% set etiqueta, estilo = 'Liberación', 'bg-warning text-dark' %}
+      {% elif accion.startswith('Cambió el titular') %}
+        {% set etiqueta, estilo = 'Titularidad', 'bg-dark text-white' %}
+      {% elif accion.startswith('Registró un pago') or accion.startswith('Registró el pago') %}
+        {% set etiqueta, estilo = 'Pago', 'bg-success text-white' %}
+      {% elif accion.startswith('Registró una compra') %}
+        {% set etiqueta, estilo = 'Compra', 'bg-primary text-white' %}
+      {% elif accion.startswith('Registró una separación') %}
+        {% set etiqueta, estilo = 'Separación', 'bg-info text-dark' %}
+      {% else %}
+        {% set etiqueta, estilo = 'Actividad', 'bg-light text-dark border' %}
+      {% endif %}
+
+      <div class="act-fila">
+        <time class="act-hora small" datetime="{{ fecha.isoformat() }}">
+          {{ fecha.strftime('%H:%M') }}
+        </time>
+
+        <div>
+          <div class="d-flex flex-wrap align-items-center gap-2">
+            <span class="fw-semibold">{{ accion }}</span>
+            <span class="badge rounded-pill {{ estilo }}">{{ etiqueta }}</span>
+          </div>
+          {% if partes|length > 1 %}
+            <div class="small text-muted mt-1">{{ partes[1] }}</div>
+          {% endif %}
+        </div>
+
+        <div class="act-proyecto small">{{ r.proyecto or '—' }}</div>
+      </div>
+    {% else %}
+      <div class="text-center py-5 px-3">
+        <p class="fw-semibold mb-1">Aún no hay actividad registrada</p>
+        <p class="small text-muted mb-0">
+          Las consultas y operaciones de este usuario aparecerán aquí.
+        </p>
+      </div>
+    {% endfor %}
+  </section>
+
+</div>
+{% endblock %}
