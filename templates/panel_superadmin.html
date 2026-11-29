@@ -940,21 +940,21 @@
   </div>
 </div>
 
-<!-- CARGA DE LINDEROS POR MANZANA -->
-<div class="card mt-4 shadow-sm" id="carga-linderos">
-  <div class="card-header bg-secondary text-white">
-    📐 Cargar linderos por manzana
+<!-- CARGA DE LOTES DESDE MEMORIA -->
+<section class="card mt-4 shadow-sm" id="carga-linderos">
+  <div class="card-header bg-dark text-white">
+    📐 Cargar lotes desde memoria
   </div>
 
   <div class="card-body">
+    <p class="text-muted small">
+      Selecciona el proyecto y revisa su memoria antes de crear o corregir lotes.
+    </p>
+
     <div class="row g-3">
-
       <div class="col-md-6">
-        <label for="lm-proyecto" class="form-label">
-          Proyecto
-        </label>
-
-        <select id="lm-proyecto" class="form-select">
+        <label for="mw-proyecto" class="form-label">Proyecto de destino</label>
+        <select id="mw-proyecto" class="form-select">
           <option value="">Selecciona un proyecto</option>
           {% for lot in lotizaciones %}
             <option value="{{ lot.id }}">{{ lot.nombre }}</option>
@@ -963,329 +963,193 @@
       </div>
 
       <div class="col-md-6">
-        <label for="lm-manzana" class="form-label">
-          Manzana
-        </label>
-
-        <select id="lm-manzana" class="form-select" disabled>
-          <option value="">Selecciona primero el proyecto</option>
-        </select>
+        <label for="mw-archivo" class="form-label">Memoria descriptiva (.docx)</label>
+        <input type="file" id="mw-archivo" class="form-control" accept=".docx">
       </div>
-
-      <div class="col-12">
-        <label for="lm-texto" class="form-label">
-          Descripción de los lotes
-        </label>
-
-        <textarea
-          id="lm-texto"
-          class="form-control"
-          rows="10"
-          placeholder="MANZANA A - LOTE 01&#10;Por el Frente: ...&#10;Por la Derecha entrando: ...&#10;Por la Izquierda entrando: ...&#10;Por el Fondo: ...&#10;Perímetro: 52.00 ml.&#10;&#10;MANZANA A - LOTE 02&#10;..."
-        ></textarea>
-
-        <div class="form-text">
-          Pega los lotes de una sola manzana. Los lotes que ya tienen
-          linderos se editan desde su detalle individual.
-        </div>
-      </div>
-
     </div>
 
-    <button type="button"
-            id="lm-revisar"
-            class="btn btn-outline-primary mt-3"
-            disabled>
-      Separar y revisar
+    <button type="button" id="mw-revisar" class="btn btn-outline-primary mt-3">
+      Revisar memoria
     </button>
 
-    <div id="lm-mensaje"
-         class="mt-3"
-         role="status"
-         hidden></div>
+    <p id="mw-aviso" class="mt-3 mb-2" role="status"></p>
+    <div id="mw-listado"></div>
 
-    <div id="lm-resultados" class="mt-3" hidden>
-      <p id="lm-resumen" class="fw-semibold"></p>
-
-      <div class="table-responsive">
-        <table class="table table-sm table-hover align-middle">
-          <thead class="table-light">
-            <tr>
-              <th>Manzana</th>
-              <th>Lote</th>
-              <th>Resultado</th>
-              <th>Linderos detectados</th>
-            </tr>
-          </thead>
-          <tbody id="lm-filas"></tbody>
-        </table>
-      </div>
-
-      <button type="button"
-              id="lm-guardar"
-              class="btn btn-primary"
-              hidden>
-        Guardar lotes validados
+    <div id="mw-acciones" class="mt-3" hidden>
+      <button type="button" id="mw-nuevos" class="btn btn-outline-secondary btn-sm">
+        Seleccionar lotes nuevos
+      </button>
+      <button type="button" id="mw-guardar" class="btn btn-primary" disabled>
+        Guardar cambios seleccionados
       </button>
     </div>
   </div>
-</div>
+</section>
 
 <script>
 (() => {
+  const id = nombre => document.getElementById("mw-" + nombre);
+  const proyecto = id("proyecto"), archivo = id("archivo");
+  const revisar = id("revisar"), guardar = id("guardar");
+  const listado = id("listado"), aviso = id("aviso");
   const url = {{ url_for('linderos_manzana')|tojson }};
+  let turno = 0, opciones = [];
 
-  const proyecto = document.getElementById('lm-proyecto');
-  const manzana = document.getElementById('lm-manzana');
-  const texto = document.getElementById('lm-texto');
-  const revisar = document.getElementById('lm-revisar');
-  const guardar = document.getElementById('lm-guardar');
-  const mensaje = document.getElementById('lm-mensaje');
-  const resultados = document.getElementById('lm-resultados');
-
-  let csrf = '';
-  let token = null;
-  let version = 0;
-  let carga = 0;
-  let cantidad = 0;
-
-  function avisar(valor, error = false) {
-    mensaje.textContent = valor;
-    mensaje.className =
-      'alert mt-3 ' + (error ? 'alert-danger' : 'alert-success');
-    mensaje.hidden = false;
+  function nodo(tag, texto, clase = "") {
+    const e = document.createElement(tag);
+    e.textContent = texto;
+    e.className = clase;
+    return e;
   }
 
-  function invalidar() {
-    version++;
-    token = null;
-    guardar.hidden = true;
-    resultados.hidden = true;
-    mensaje.hidden = true;
+  function limpiar() {
+    turno++;
+    opciones = [];
+    listado.replaceChildren();
+    aviso.textContent = "";
+    id("acciones").hidden = true;
+    guardar.disabled = true;
   }
 
-  async function pedir(destino, datos) {
-    const opciones = {
-      credentials: 'same-origin',
-      headers: {}
-    };
-
-    if (datos) {
-      opciones.method = 'POST';
-      opciones.headers['Content-Type'] = 'application/json';
-
-      {% if csrf_token is defined %}
-        opciones.headers['X-CSRFToken'] = {{ csrf_token()|tojson }};
-      {% endif %}
-
-      opciones.body = JSON.stringify({
-        ...datos,
-        csrf
-      });
-    }
-
-    const respuesta = await fetch(destino, opciones);
-
-    if (
-      !(respuesta.headers.get('content-type') || '')
-        .includes('application/json')
-    ) {
-      throw new Error(
-        'No se recibió una respuesta válida. Comprueba tu sesión de superadmin.'
-      );
-    }
-
-    const contenido = await respuesta.json();
-
-    if (!respuesta.ok) {
-      throw new Error(
-        contenido.error || 'No se pudo completar la operación.'
-      );
-    }
-
-    return contenido;
+  function actualizar() {
+    const cantidad = opciones.filter(o => o.casilla.checked).length;
+    guardar.disabled = cantidad === 0;
+    guardar.textContent = `Guardar cambios seleccionados (${cantidad})`;
   }
 
-  proyecto.addEventListener('change', async () => {
-    invalidar();
+  function ocupado(valor) {
+    proyecto.disabled = archivo.disabled = revisar.disabled = valor;
+    id("nuevos").disabled = valor;
+    opciones.forEach(o => o.casilla.disabled = valor);
+    if (valor) guardar.disabled = true;
+    else actualizar();
+  }
 
-    const actual = ++carga;
-    csrf = '';
+  async function enviar(opcionesFetch) {
+    const r = await fetch(url, opcionesFetch);
+    if (!r.headers.get("content-type")?.includes("application/json")) {
+      throw new Error("No se recibió la respuesta. Comprueba tu sesión.");
+    }
+    const datos = await r.json();
+    if (!r.ok) throw new Error(datos.error || "No se pudo completar la solicitud.");
+    return datos;
+  }
 
-    manzana.replaceChildren(
-      new Option('Selecciona una manzana', '')
-    );
+  proyecto.addEventListener("change", limpiar);
+  archivo.addEventListener("change", limpiar);
 
-    manzana.disabled = true;
-    revisar.disabled = true;
-
-    if (!proyecto.value) return;
+  revisar.addEventListener("click", async () => {
+    limpiar();
+    if (!proyecto.value || !archivo.files.length) {
+      aviso.textContent = "Selecciona un proyecto y un archivo Word.";
+      return;
+    }
+    const actual = turno;
+    const form = new FormData();
+    form.append("accion", "revisar_word");
+    form.append("lotizacion_id", proyecto.value);
+    form.append("memoria", archivo.files[0]);
+    ocupado(true);
+    aviso.textContent = "Leyendo la memoria…";
 
     try {
-      const datos = await pedir(
-        url + '?lotizacion_id=' + encodeURIComponent(proyecto.value)
-      );
+      const r = await enviar({method: "POST", body: form});
+      if (actual !== turno) return;
+      const cuenta = estado => r.filas.filter(f => f.estado === estado).length;
+      aviso.textContent = `${r.proyecto} · ${r.filas.length} fichas · ` +
+        `${cuenta("Nuevo")} nuevas · ${cuenta("Con diferencias")} con diferencias · ` +
+        `${cuenta("Sin cambios")} sin cambios · ${cuenta("Revisar")} para revisar.`;
 
-      if (actual !== carga) return;
+      const grupos = new Map();
+      for (const f of r.filas) {
+        if (!grupos.has(f.manzana)) {
+          const grupo = nodo("details", "", "border rounded p-2 mb-2");
+          grupo.append(nodo("summary", `Manzana ${f.manzana}`, "fw-semibold"));
+          grupos.set(f.manzana, grupo);
+          listado.append(grupo);
+        }
 
-      csrf = datos.csrf;
+        const fila = nodo("div", "", "border-top py-2 mt-1");
+        grupos.get(f.manzana).append(fila);
+        const item = nodo("details", "");
+        item.append(nodo("summary",
+          `Lote ${f.numero} · ${f.area || '—'} m² · ${f.estado}` +
+          (f.estado_lote ? ` · ${f.estado_lote}` : "")));
+        if (f.aviso) item.append(nodo("p", f.aviso, "text-danger my-1"));
 
-      datos.manzanas.forEach(m => {
-        manzana.add(new Option(m, m));
-      });
+        for (const d of f.detalle) {
+          const valor = d.distinto
+            ? `Actual: ${d.actual ?? 'sin registrar'} → Word: ${d.word ?? 'sin dato'}`
+            : d.word ?? "Sin dato";
+          item.append(nodo("div", `${d.campo}: ${valor}`,
+            d.distinto ? "small fw-bold mb-1" : "small text-muted mb-1"));
+        }
+        fila.append(item);
 
-      manzana.disabled = !datos.manzanas.length;
-
-      if (!datos.manzanas.length) {
-        avisar('El proyecto no tiene manzanas registradas.', true);
+        if (f.token) {
+          const label = nodo("label", "", "small mt-2");
+          const check = document.createElement("input");
+          check.type = "checkbox";
+          check.className = "form-check-input me-2";
+          const protegido = ["vendido", "separado"].includes(f.estado_lote);
+          const leyenda = protegido
+            ? `Confirmo individualmente la corrección del lote ${f.manzana}-${f.numero} (${f.estado_lote})`
+            : f.estado === "Nuevo" ? "Crear este lote" : "Aplicar las diferencias de este lote";
+          label.append(check, document.createTextNode(leyenda));
+          fila.append(label);
+          opciones.push({casilla: check, fila: f, protegido});
+          check.addEventListener("change", actualizar);
+        }
       }
+
+      if (r.ausentes.length) {
+        const d = nodo("details", "", "border rounded p-2");
+        d.append(nodo("summary", `Ausentes del Word: ${r.ausentes.length} · Se conservan`));
+        d.append(nodo("p", r.ausentes.join(" · "), "small mt-2"));
+        listado.append(d);
+      }
+      id("acciones").hidden = !opciones.length;
     } catch (error) {
-      if (actual === carga) {
-        avisar(error.message, true);
-      }
-    }
-  });
-
-  manzana.addEventListener('change', () => {
-    invalidar();
-    revisar.disabled = !manzana.value || !csrf;
-  });
-
-  texto.addEventListener('input', invalidar);
-
-  revisar.addEventListener('click', async () => {
-    invalidar();
-
-    const actual = version;
-    revisar.disabled = true;
-
-    try {
-      const datos = await pedir(url, {
-        accion: 'revisar',
-        lotizacion_id: proyecto.value,
-        manzana: manzana.value,
-        texto: texto.value
-      });
-
-      if (actual !== version) return;
-
-      const cuerpo = document.getElementById('lm-filas');
-      cuerpo.replaceChildren();
-
-      const campos = {
-        lindero_frente: 'Frente',
-        lindero_derecha: 'Derecha entrando',
-        lindero_izquierda: 'Izquierda entrando',
-        lindero_fondo: 'Fondo',
-        perimetro: 'Perímetro',
-        area_memoria: 'Área de la memoria'
-      };
-
-      datos.filas.forEach(fila => {
-        const tr = document.createElement('tr');
-
-        [fila.manzana, fila.numero, fila.estado].forEach((valor, i) => {
-          const td = document.createElement('td');
-          td.textContent = valor;
-
-          if (i === 2) {
-            td.className = fila.listo
-              ? 'text-success'
-              : 'text-danger';
-          }
-
-          tr.appendChild(td);
-        });
-
-        const celda = document.createElement('td');
-        const detalle = document.createElement('details');
-        const titulo = document.createElement('summary');
-
-        titulo.textContent = 'Ver datos';
-        detalle.appendChild(titulo);
-
-        Object.entries(campos).forEach(([campo, etiqueta]) => {
-          const p = document.createElement('p');
-
-          p.className = 'small mb-1';
-          p.style.whiteSpace = 'pre-line';
-          p.style.overflowWrap = 'anywhere';
-
-          p.textContent =
-            etiqueta + ': ' + (fila.dato[campo] || 'Sin detectar');
-
-          detalle.appendChild(p);
-        });
-
-        celda.appendChild(detalle);
-        tr.appendChild(celda);
-        cuerpo.appendChild(tr);
-      });
-
-      cantidad = datos.listos;
-      token = datos.token;
-
-      document.getElementById('lm-resumen').textContent =
-        datos.filas.length + ' lotes detectados; ' +
-        cantidad + ' listos para guardar.';
-
-      resultados.hidden = false;
-      guardar.hidden = !token;
-      guardar.textContent = 'Guardar ' + cantidad + ' lotes validados';
-
-    } catch (error) {
-      if (actual === version) {
-        avisar(error.message, true);
-      }
+      aviso.textContent = error.message;
     } finally {
-      revisar.disabled = !manzana.value || !csrf;
+      ocupado(false);
     }
   });
 
-  guardar.addEventListener('click', async () => {
-    if (!token) return;
-
-    const nombre = proyecto.options[proyecto.selectedIndex].text;
-
-    const confirmado = confirm(
-      '¿Guardar ' + cantidad +
-      ' lotes de la manzana ' + manzana.value +
-      ' del proyecto ' + nombre + '?'
-    );
-
-    if (!confirmado) return;
-
-    const controles = [
-      proyecto,
-      manzana,
-      texto,
-      revisar,
-      guardar
-    ];
-
-    controles.forEach(elemento => {
-      elemento.disabled = true;
+  id("nuevos").addEventListener("click", () => {
+    opciones.forEach(o => {
+      if (o.fila.estado === "Nuevo") o.casilla.checked = true;
     });
+    actualizar();
+  });
 
+  guardar.addEventListener("click", async () => {
+    const elegidos = opciones.filter(o => o.casilla.checked);
+    if (!elegidos.length) return;
+    const nombre = proyecto.selectedOptions[0].textContent.trim();
+    if (!window.confirm(`¿Guardar ${elegidos.length} lote(s) en ${nombre}?`)) return;
+
+    ocupado(true);
     try {
-      const datos = await pedir(url, {
-        accion: 'guardar',
-        token
+      const r = await enviar({
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({
+          accion: "guardar_word",
+          proyecto: proyecto.value,
+          seleccion: elegidos.map(o => ({
+            token: o.fila.token,
+            confirmado: o.protegido && o.casilla.checked
+          }))
+        })
       });
-
-      invalidar();
-      avisar(datos.mensaje);
-
+      limpiar();
+      aviso.textContent = r.mensaje;
     } catch (error) {
-      invalidar();
-      avisar(error.message, true);
-
+      limpiar();
+      aviso.textContent = error.message + " Vuelve a revisar la memoria antes de reintentar.";
     } finally {
-      controles.forEach(elemento => {
-        elemento.disabled = false;
-      });
-
-      revisar.disabled = !manzana.value || !csrf;
+      ocupado(false);
     }
   });
 })();

@@ -5808,12 +5808,15 @@ def _lm_huella(lote):
     return hashlib.sha256(json.dumps(datos, ensure_ascii=False).encode()).hexdigest()
 
 
-def _lm_extraer(texto):
+def _lm_extraer(texto, limite=200):
     texto = texto.replace('\r\n', '\n').replace('\r', '\n').replace('\xa0', ' ')
     cabecera = r'^[ \t]*MANZANA[ \t]+(.+?)[ \t]*[-–—][ \t]*LOTE[ \t]+(\d+)([^\n]*)$'
     bloques = list(re.finditer(cabecera, texto, re.I | re.M))
-    if not bloques or len(bloques) > 200:
-        raise ValueError('Pega entre 1 y 200 lotes con encabezados como MANZANA A - LOTE 01.')
+    if not bloques or len(bloques) > limite:
+        raise ValueError(
+            f'Se admiten entre 1 y {limite} fichas con encabezados '
+            'como MANZANA A - LOTE 01.'
+        )
     patron = r'^[ \t]*(?:por[ \t]+(?:el|la)[ \t]+)?(frente|derecha(?:[ \t]+entrando)?|izquierda(?:[ \t]+entrando)?|fondo|per[ií]metro|[aá]rea(?:[ \t]+total|[ \t]+y[ \t]+per[ií]metro)?)[ \t]*(?::|[-–]|(?=$))[ \t]*'
     filas = []
     for i, bloque in enumerate(bloques):
@@ -5863,11 +5866,316 @@ def _lm_extraer(texto):
             fila['estado'] = 'Lote repetido en el texto.'
     return filas
 
+def _firma_memoria_word():
+    return URLSafeTimedSerializer(
+        app.config["SECRET_KEY"],
+        salt="memoria-word-lotes-v1",
+    )
+
+
+def _guardar_memoria_word():
+    from sqlalchemy.exc import IntegrityError
+
+    datos = request.get_json(silent=True) or {}
+    seleccion = datos.get("seleccion") if isinstance(datos, dict) else None
+
+    if not isinstance(seleccion, list) or not 1 <= len(seleccion) <= 800:
+        return jsonify(error="Selecciona entre 1 y 800 lotes revisados."), 400
+
+    try:
+        proyecto_id = int(datos["proyecto"])
+        firma = _firma_memoria_word()
+        filas = []
+        vistos = set()
+
+        for opcion in seleccion:
+            if not isinstance(opcion, dict):
+                raise ValueError("Selección inválida.")
+
+            fila = firma.loads(opcion["token"], max_age=900)
+
+            if (
+                fila["usuario"] != current_user.id
+                or fila["proyecto"] != proyecto_id
+                or fila["revision"] != session.get("revision_memoria_word")
+            ):
+                raise ValueError("La revisión cambió. Vuelve a revisar el Word.")
+
+            clave = (fila["manzana"], fila["numero"])
+            if clave in vistos:
+                raise ValueError("Hay un lote repetido en la selección.")
+            vistos.add(clave)
+
+            if fila["estado_lote"] in ("vendido", "separado"):
+                if opcion.get("confirmado") is not True:
+                    raise ValueError(
+                        f"Confirma individualmente la corrección del lote "
+                        f"{clave[0]}-{clave[1]}."
+                    )
+
+            filas.append(fila)
+
+        # Todos los guardados de esta herramienta para el mismo
+        # proyecto pasan por el mismo punto antes de crear lotes.
+        proyecto = (
+            Lotizacion.query.filter_by(id=proyecto_id)
+            .with_for_update().first()
+        )
+        if proyecto is None:
+            raise ValueError("El proyecto ya no existe.")
+
+        manzanas = {f["manzana"] for f in filas}
+        actuales = (
+            Lote.query.filter(
+                Lote.lotizacion_id == proyecto_id,
+                db.func.upper(db.func.trim(Lote.manzana)).in_(manzanas),
+            )
+            .order_by(Lote.id)
+            .with_for_update()
+            .all()
+        )
+
+        indice = {}
+        for lote in actuales:
+            clave = (lote.manzana.strip().upper(), _lm_numero(lote.numero))
+            indice.setdefault(clave, []).append(lote)
+
+        creados = corregidos = 0
+
+        for fila in filas:
+            clave = (fila["manzana"], fila["numero"])
+            candidatos = indice.get(clave, [])
+            cambios = fila["cambios"]
+
+            if fila["id"] is None:
+                if candidatos:
+                    raise ValueError(
+                        f"El lote {clave[0]}-{clave[1]} ya existe. Revisa nuevamente."
+                    )
+                lote = Lote(
+                    lotizacion_id=proyecto_id,
+                    manzana=clave[0],
+                    numero=clave[1],
+                    estado="disponible",
+                )
+                db.session.add(lote)
+                creados += 1
+            else:
+                if len(candidatos) != 1:
+                    raise ValueError("Cambió la lista de lotes. Revisa nuevamente.")
+
+                lote = candidatos[0]
+                if (
+                    lote.id != fila["id"]
+                    or lote.estado != fila["estado_lote"]
+                    or _lm_huella(lote) != fila["huella"]
+                    or str(lote.area) != fila["area_anterior"]
+                ):
+                    raise ValueError(
+                        f"El lote {clave[0]}-{clave[1]} cambió después de la "
+                        "revisión. No se guardó la selección."
+                    )
+                corregidos += 1
+
+            for campo, valor in cambios.items():
+                if campo not in (*_LM_CAMPOS, "area", "perimetro"):
+                    raise ValueError("Campo no permitido.")
+                setattr(lote, campo, float(valor) if campo in ("area", "perimetro") else valor)
+
+        db.session.commit()
+        session.pop("revision_memoria_word", None)
+
+        return jsonify(
+            mensaje=f"Guardado en {proyecto.nombre}: "
+                    f"{creados} lote(s) creado(s) y {corregidos} corregido(s)."
+        )
+
+    except (BadSignature, SignatureExpired):
+        db.session.rollback()
+        return jsonify(error="La revisión venció o no es válida. Revisa otra vez."), 400
+    except (KeyError, TypeError, ValueError) as error:
+        db.session.rollback()
+        return jsonify(error=str(error)), 400
+    except IntegrityError:
+        db.session.rollback()
+        return jsonify(error="Los datos entran en conflicto. No se guardó la selección."), 409
+    except Exception:
+        db.session.rollback()
+        current_app.logger.exception("Error al guardar la memoria de lotes")
+        return jsonify(error="No se pudo guardar. No se aplicó la selección."), 500
+
+def _revisar_memoria_word():
+    from collections import defaultdict
+    from io import BytesIO
+    from xml.etree import ElementTree as ET
+    from zipfile import BadZipFile, ZipFile
+
+    archivo = request.files.get("memoria")
+    proyecto_id = request.form.get("lotizacion_id", type=int)
+    proyecto = db.session.get(Lotizacion, proyecto_id) if proyecto_id else None
+
+    if proyecto is None:
+        return jsonify(error="Selecciona un proyecto válido."), 400
+
+    if not archivo or not (archivo.filename or "").lower().endswith(".docx"):
+        return jsonify(error="Selecciona un archivo de Word .docx."), 400
+
+    contenido = archivo.stream.read(10_000_001)
+    if len(contenido) > 10_000_000:
+        return jsonify(error="El archivo supera los 10 MB."), 400
+
+    try:
+        with ZipFile(BytesIO(contenido)) as doc:
+            info = doc.getinfo("word/document.xml")
+            if info.file_size > 15_000_000:
+                raise ValueError("El documento es demasiado grande.")
+            xml = doc.read(info)
+
+        if b"<!DOCTYPE" in xml or b"<!ENTITY" in xml:
+            raise ValueError("El formato interno de este Word no es compatible.")
+
+        raiz = ET.fromstring(xml)
+        w = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
+
+        # Conserva los saltos dentro de un mismo párrafo de Word.
+        # En tu ejemplo, área y perímetro están separados de esta manera.
+        texto = "\n".join(
+            "".join(
+                (n.text or "") if n.tag == w + "t" else "\n"
+                for n in p.iter()
+                if n.tag in (w + "t", w + "br", w + "cr")
+            )
+            for p in raiz.iter(w + "p")
+        )
+        filas = _lm_extraer(texto, limite=800)
+
+    except ValueError as error:
+        return jsonify(error=str(error)), 400
+    except (BadZipFile, KeyError, ET.ParseError, RuntimeError, OSError):
+        return jsonify(error="No se pudo leer el Word. Verifica que sea un .docx válido."), 400
+
+    existentes = defaultdict(list)
+    for lote in Lote.query.filter_by(lotizacion_id=proyecto.id).all():
+        clave = (str(lote.manzana).strip().upper(), _lm_numero(str(lote.numero)))
+        existentes[clave].append(lote)
+
+    campos = [
+        ("area_memoria", "area", "Área (m²)"),
+        ("perimetro", "perimetro", "Perímetro (m)"),
+        ("lindero_frente", "lindero_frente", "Frente"),
+        ("lindero_derecha", "lindero_derecha", "Derecha"),
+        ("lindero_izquierda", "lindero_izquierda", "Izquierda"),
+        ("lindero_fondo", "lindero_fondo", "Fondo"),
+    ]
+
+    def normalizar_texto(valor):
+        return " ".join(str(valor or "").split()).casefold()
+
+    salida = []
+    vistos = set()
+
+    for fila in filas:
+        clave = (fila["manzana"], fila["numero"])
+        vistos.add(clave)
+        candidatos = existentes.get(clave, [])
+        lote = candidatos[0] if len(candidatos) == 1 else None
+        datos = fila["dato"]
+        aviso = fila["estado"]
+        if not aviso and not datos.get("area_memoria"):
+            aviso = "Falta el área."
+        if len(candidatos) > 1:
+            aviso = "Hay más de un lote con este número en la misma manzana."
+
+        detalle = []
+        diferencias = 0
+
+        for origen, atributo, etiqueta in campos:
+            nuevo = datos.get(origen)
+            previo = getattr(lote, atributo, None) if lote else None
+            distinto = False
+
+            if lote and not aviso:
+                if atributo in ("area", "perimetro"):
+                    distinto = previo is None or Decimal(str(previo)) != Decimal(nuevo)
+                else:
+                    distinto = normalizar_texto(previo) != normalizar_texto(nuevo)
+
+            diferencias += int(distinto)
+            detalle.append({
+                "campo": etiqueta,
+                "word": nuevo,
+                "actual": str(previo) if previo is not None else None,
+                "distinto": distinto,
+            })
+
+        estado = (
+            "Revisar" if aviso else
+            "Nuevo" if lote is None else
+            "Con diferencias" if diferencias else
+            "Sin cambios"
+        )
+        salida.append({
+            "manzana": clave[0], "numero": clave[1], "estado": estado,
+            "aviso": aviso, "area": datos.get("area_memoria"),
+            "estado_lote": lote.estado if lote else None, "detalle": detalle,
+        })
+
+    ausentes = [
+        f"Mz. {mz}, lote {numero}"
+        for mz, numero in sorted(existentes)
+        if (mz, numero) not in vistos
+    ]
+
+    import secrets
+
+    revision = secrets.token_urlsafe(24)
+    session["revision_memoria_word"] = revision
+    firma = _firma_memoria_word()
+
+    for f in salida:
+        if f["estado"] not in ("Nuevo", "Con diferencias"):
+            continue
+
+        if len(f["manzana"]) > 10 or len(f["numero"]) > 10:
+            f.update(estado="Revisar", aviso="La manzana o el número supera 10 caracteres.")
+            continue
+
+        clave = (f["manzana"], f["numero"])
+        candidatos = existentes.get(clave, [])
+        lote = candidatos[0] if len(candidatos) == 1 else None
+
+        cambios = {
+            atributo: detalle["word"]
+            for (_, atributo, _), detalle in zip(campos, f["detalle"])
+            if lote is None or detalle["distinto"]
+        }
+
+        f["token"] = firma.dumps({
+            "revision": revision,
+            "usuario": current_user.id,
+            "proyecto": proyecto.id,
+            "manzana": f["manzana"],
+            "numero": f["numero"],
+            "id": lote.id if lote else None,
+            "estado_lote": lote.estado if lote else None,
+            "area_anterior": str(lote.area) if lote else None,
+            "huella": _lm_huella(lote) if lote else None,
+            "cambios": cambios,
+        })
+
+    return jsonify(proyecto=proyecto.nombre, filas=salida, ausentes=ausentes)
+
 
 @app.route('/superadmin/linderos_manzana', methods=['GET', 'POST'])
 @login_required
 @superadmin_required
 def linderos_manzana():
+    if request.method == "POST" and request.form.get("accion") == "revisar_word":
+        return _revisar_memoria_word()
+    if request.method == "POST" and request.is_json:
+        entrada = request.get_json(silent=True)
+        if isinstance(entrada, dict) and entrada.get("accion") == "guardar_word":
+            return _guardar_memoria_word()
     firmador = URLSafeTimedSerializer(app.config['SECRET_KEY'], salt='linderos-manzana-v1')
     if request.method == 'GET':
         proyecto_id = request.args.get('lotizacion_id', type=int)
