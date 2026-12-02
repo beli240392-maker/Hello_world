@@ -334,10 +334,10 @@
 
       {% if current_user.rol == 'superadmin'
             and compra.forma_pago == 'credito'
-            and not compra.anulada and not compra.cancelado
-            and cuotas_ordenadas and cuotas_pagadas == 0
-            and not compra.pagos
-            and (cuotas_ordenadas|selectattr('pago_id', 'ne', none)|list|length == 0) %}
+            and not compra.anulada
+            and not compra.cancelado
+            and cuotas_ordenadas
+            and cuotas_pagadas < (cuotas_ordenadas|length) %}
 
         <a href="{{ url_for('editar_cronograma', compra_id=compra.id) }}"
            class="btn btn-outline-primary btn-sm">

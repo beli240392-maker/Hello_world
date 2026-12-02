@@ -1,57 +1,46 @@
 {% extends "base.html" %}
 {% block content %}
 
-<div class="container py-3" style="max-width: 1000px;">
+<div class="container py-4" style="max-width: 1000px;">
 
-  <div class="card border-0 shadow-sm rounded-4 mb-4">
+  <a href="{{ url_for('detalle_cuotas', compra_id=compra.id) }}"
+     class="btn btn-outline-secondary btn-sm mb-3">
+    ← Volver a las cuotas
+  </a>
+
+  <div class="card border-0 shadow-sm rounded-4 mb-3">
     <div class="card-body p-4">
-
-      <div class="small text-primary fw-bold mb-2">
-        VENTA A CRÉDITO
-      </div>
-
-      <h2 class="fw-bold mb-2">Modificar cronograma</h2>
-
+      <div class="small text-primary fw-bold mb-1">VENTA A CRÉDITO</div>
+      <h2 class="fw-bold mb-1">Modificar cronograma</h2>
       <p class="text-muted mb-0">
-        Mz {{ compra.lote.manzana }}
-        · Lt {{ compra.lote.numero }} —
-        {{ compra.cliente.nombre }}
-        {{ compra.cliente.apellidos }}
+        Mz. {{ compra.lote.manzana }} · Lote {{ compra.lote.numero }}
+        · {{ compra.cliente.nombre }} {{ compra.cliente.apellidos }}
       </p>
-
     </div>
   </div>
 
-  <div class="row g-3 mb-4">
-
-    <div class="col-sm-6">
+  <div class="row g-3 mb-3">
+    <div class="col-12 col-sm-6">
       <div class="card border-0 shadow-sm rounded-4 h-100">
         <div class="card-body px-4 py-3">
-          <div class="small text-muted">
-            Inicial · se conserva
-          </div>
-
+          <div class="small text-muted">Inicial · se conserva</div>
           <div class="fs-4 fw-bold">
-            S/ {{ "%.2f"|format(compra.inicial) }}
+            S/ {{ "%.2f"|format(compra.inicial or 0) }}
           </div>
         </div>
       </div>
     </div>
 
-    <div class="col-sm-6">
+    <div class="col-12 col-sm-6">
       <div class="card border-0 shadow-sm rounded-4 h-100">
         <div class="card-body px-4 py-3">
-          <div class="small text-muted">
-            Total que deben sumar las cuotas
-          </div>
-
+          <div class="small text-muted">Total de cuotas · pagadas y pendientes</div>
           <div class="fs-4 fw-bold text-primary">
             S/ {{ "%.2f"|format(total) }}
           </div>
         </div>
       </div>
     </div>
-
   </div>
 
   {% if error_cronograma %}
@@ -63,209 +52,176 @@
   <form method="POST"
         action="{{ url_for('editar_cronograma', compra_id=compra.id) }}">
 
-    <input type="hidden"
-           name="token_cronograma"
-           value="{{ token_cronograma }}">
+    <input type="hidden" name="token_cronograma" value="{{ token_cronograma }}">
 
     <div class="card border-0 shadow-sm rounded-4">
       <div class="card-body p-4">
 
-        <div class="d-flex flex-wrap align-items-end gap-3 mb-3">
+        <h5 class="fw-bold mb-1">Cuotas del lote</h5>
+        <p class="text-muted mb-3">
+          Puedes ajustar los montos pendientes. Las cuotas pagadas conservan
+          su monto, fecha y voucher.
+        </p>
 
+        <div class="d-flex flex-wrap align-items-end gap-2 mb-2">
           <div>
-            <label for="cantidad-cuotas"
-                   class="form-label fw-semibold">
-              Cantidad de cuotas
+            <label for="cantidad-cuotas" class="form-label fw-semibold">
+              Cantidad total de cuotas
             </label>
-
             <input type="number"
-                   name="cantidad_cuotas"
                    id="cantidad-cuotas"
+                   name="cantidad_cuotas"
                    class="form-control"
-                   min="1"
+                   style="max-width: 180px;"
+                   min="{{ minimo }}"
                    max="360"
                    step="1"
                    value="{{ cantidad }}"
-                   required
-                   style="max-width: 180px;">
+                   required>
           </div>
 
-          <button type="submit"
-                  name="accion"
-                  value="preparar"
-                  class="btn btn-outline-primary"
-                  formnovalidate>
+          <button type="submit" name="accion" value="preparar"
+                  class="btn btn-outline-primary" formnovalidate>
             Actualizar cantidad
           </button>
-
         </div>
 
-        <p class="small text-muted">
-          Actualizar cantidad solo prepara la tabla.
-          Las fechas existentes se conservan; las nuevas
-          continúan mensualmente. Si reduces la cantidad,
-          se quitan las últimas.
+        <p class="small text-muted mb-3">
+          Si solo cambias montos, edítalos directamente en la tabla.
+          Usa «Actualizar cantidad» si deseas agregar o quitar cuotas.
+          Las nuevas continúan mensualmente; solo se pueden quitar cuotas
+          pendientes del final. Los cambios se guardan al confirmar.
         </p>
 
         <div class="table-responsive">
           <table class="table align-middle">
-
             <thead class="table-light">
               <tr>
-                <th>Cuota</th>
-                <th>Vencimiento</th>
-                <th>Monto (S/)</th>
+                <th scope="col">Cuota</th>
+                <th scope="col">Vencimiento</th>
+                <th scope="col">Estado</th>
+                <th scope="col">Monto (S/)</th>
               </tr>
             </thead>
 
             <tbody>
               {% for monto in montos %}
-              <tr>
-
-                <td class="fw-bold">
-                  {{ loop.index }}
-                </td>
-
-                <td class="text-nowrap">
-                  {{ fechas[loop.index0].strftime('%d/%m/%Y') }}
-                </td>
-
-                <td>
-                  <label for="monto-{{ loop.index }}"
-                         class="visually-hidden">
-                    Monto de la cuota {{ loop.index }}
-                  </label>
-
-                  <input type="text"
-                         inputmode="decimal"
-                         name="monto_cuota"
-                         id="monto-{{ loop.index }}"
-                         class="form-control monto-cronograma"
-                         pattern="[0-9]{1,9}([.,][0-9]{1,2})?"
-                         maxlength="12"
-                         value="{{ monto }}"
-                         placeholder="Ejemplo: 1000.00"
-                         required>
-                </td>
-
-              </tr>
+                {% set numero = loop.index %}
+                {% set pagada = numero in pagadas %}
+                <tr>
+                  <th scope="row">{{ numero }}</th>
+                  <td class="text-nowrap">
+                    {{ fechas[loop.index0].strftime('%d/%m/%Y') }}
+                  </td>
+                  <td>
+                    {% if pagada %}
+                      <span class="badge rounded-pill bg-success">Pagada</span>
+                    {% else %}
+                      <span class="badge rounded-pill bg-light text-dark border">
+                        Pendiente
+                      </span>
+                    {% endif %}
+                  </td>
+                  <td>
+                    {% if pagada %}
+                      <span class="fw-semibold">{{ monto }}</span>
+                      <input type="hidden" name="monto_cuota" value="{{ monto }}">
+                    {% else %}
+                      <input type="text"
+                             name="monto_cuota"
+                             class="form-control"
+                             style="min-width: 100px; max-width: 180px;"
+                             aria-label="Monto de la cuota {{ numero }}"
+                             inputmode="decimal"
+                             pattern="[0-9]{1,9}([.,][0-9]{1,2})?"
+                             maxlength="12"
+                             value="{{ monto }}"
+                             placeholder="0.00"
+                             required>
+                    {% endif %}
+                  </td>
+                </tr>
               {% endfor %}
             </tbody>
-
           </table>
         </div>
 
         <div id="resumen-cronograma"
              class="alert alert-light border mt-3"
              aria-live="polite">
-          Comprueba que la suma sea
-          S/ {{ "%.2f"|format(total) }} antes de guardar.
+          Las cuotas deben sumar S/ {{ "%.2f"|format(total) }}.
         </div>
 
-        <div class="form-check mb-4">
-
-          <input class="form-check-input"
-                 type="checkbox"
-                 id="confirmar-cronograma"
-                 name="confirmacion"
-                 value="si"
-                 required>
-
-          <label class="form-check-label"
-                 for="confirmar-cronograma">
-            Revisé los montos y las fechas.
-            Confirmo reemplazar el cronograma sin guardar
-            un historial anterior.
+        <div class="form-check mb-3">
+          <input type="checkbox" class="form-check-input"
+                 id="confirmar-cronograma" name="confirmacion"
+                 value="si" required>
+          <label class="form-check-label" for="confirmar-cronograma">
+            Revisé los montos y las fechas. Confirmo actualizar las cuotas pendientes.
           </label>
-
         </div>
 
         <div class="d-flex flex-wrap gap-2">
-
-          <button type="submit"
-                  name="accion"
-                  value="guardar"
+          <button type="submit" name="accion" value="guardar"
                   class="btn btn-primary">
             Guardar cronograma
           </button>
-
           <a href="{{ url_for('detalle_cuotas', compra_id=compra.id) }}"
              class="btn btn-outline-secondary">
             Cancelar
           </a>
-
         </div>
 
       </div>
     </div>
-
   </form>
-
 </div>
 
 <script>
   (() => {
-    const campos = Array.from(
-      document.querySelectorAll('.monto-cronograma')
-    );
-
-    const resumen = document.getElementById(
-      'resumen-cronograma'
-    );
-
-    const total = {{ (total * 100)|int }};
-
-    const formato = new Intl.NumberFormat('es-PE', {
+    const resumen = document.getElementById("resumen-cronograma");
+    const campos = resumen.closest("form").querySelectorAll('[name="monto_cuota"]');
+    const objetivo = {{ (total * 100)|int }};
+    const formato = new Intl.NumberFormat("es-PE", {
       minimumFractionDigits: 2,
       maximumFractionDigits: 2
     });
 
-    function actualizar() {
+    function actualizarResumen() {
       let suma = 0;
       let completos = true;
 
-      campos.forEach(campo => {
-        const texto = campo.value.trim().replace(',', '.');
-
-        if (!/^[0-9]{1,9}(\.[0-9]{1,2})?$/.test(texto)) {
+      for (const campo of campos) {
+        const valor = campo.value.trim().replace(",", ".");
+        if (!/^\d{1,9}(\.\d{1,2})?$/.test(valor)) {
           completos = false;
-          return;
+          continue;
         }
-
-        const [entero, decimal = ''] = texto.split('.');
-
-        const centimos =
-          Number(entero) * 100
-          + Number(decimal.padEnd(2, '0'));
-
+        const [entero, decimal = ""] = valor.split(".");
+        const centimos = Number(entero) * 100 + Number(decimal.padEnd(2, "0"));
         if (centimos <= 0) completos = false;
-
         suma += centimos;
-      });
+      }
 
-      const coincide = completos && suma === total;
+      const diferencia = objetivo - suma;
+      const coincide = completos && diferencia === 0;
+      resumen.className = "alert mt-3 " + (coincide ? "alert-success" : "alert-warning");
 
-      resumen.className =
-        'alert mt-3 '
-        + (coincide ? 'alert-success' : 'alert-warning');
-
-      resumen.textContent =
-        'Nuevo total: S/ '
-        + formato.format(suma / 100)
-        + (
-          coincide
-            ? ' · El total coincide.'
-            : ' · Debe sumar S/ '
-              + formato.format(total / 100)
-              + '. Completa o ajusta los montos.'
-        );
+      if (!completos) {
+        resumen.textContent = "Completa cada cuota pendiente con un monto mayor que cero.";
+      } else if (coincide) {
+        resumen.textContent = "El total coincide: S/ " + formato.format(suma / 100) + ".";
+      } else {
+        resumen.textContent = diferencia > 0
+          ? "Falta distribuir S/ " + formato.format(diferencia / 100) + " entre las cuotas pendientes."
+          : "El cronograma excede el total por S/ " + formato.format(-diferencia / 100) + ".";
+      }
     }
 
-    campos.forEach(campo => {
-      campo.addEventListener('input', actualizar);
-    });
-
-    actualizar();
+    for (const campo of campos) {
+      campo.addEventListener("input", actualizarResumen);
+    }
+    actualizarResumen();
   })();
 </script>
 

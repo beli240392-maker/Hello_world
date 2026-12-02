@@ -8779,17 +8779,6 @@ def editar_cronograma(compra_id):
         )
 
     elif (
-        any(c.pagada or c.pago_id is not None for c in cuotas)
-        or Pago.query.filter_by(
-            compra_id=compra.id
-        ).first() is not None
-    ):
-        motivo = (
-            "No puedes modificar el cronograma: esta compra "
-            "ya tiene pagos de cuotas registrados."
-        )
-
-    elif (
         not cuotas
         or len(cuotas) > 360
         or compra.cuotas_total != len(cuotas)
@@ -8800,6 +8789,21 @@ def editar_cronograma(compra_id):
             "Primero debe revisarse la cantidad o numeración "
             "del cronograma actual."
         )
+
+    pagadas = {c.numero: Decimal(str(c.monto)) for c in cuotas if c.pagada}
+    pagos = Pago.query.filter_by(compra_id=compra.id).all()
+    vinculados = {c.pago_id for c in cuotas if c.pago_id is not None}
+
+    if not motivo:
+        if (any(bool(c.pagada) != (c.pago_id is not None) for c in cuotas)
+                or vinculados != {p.id for p in pagos}):
+            motivo = "Hay pagos sin conciliar. Revisa esta compra antes de editar."
+        elif len(pagadas) == len(cuotas):
+            motivo = "No quedan cuotas pendientes."
+        elif any(abs(sum((Decimal(str(c.monto)) for c in cuotas if c.pago_id == p.id),
+                         Decimal("0")) - Decimal(str(p.monto))) > Decimal("0.01")
+                 for p in pagos):
+            motivo = "Un pago no coincide con sus cuotas. Revisa la compra antes de editar."
 
     if motivo:
         db.session.rollback()
@@ -8898,6 +8902,9 @@ def editar_cronograma(compra_id):
                     "Indica una cantidad de 1 a 360 cuotas."
                 )
 
+            if int(texto) < max(max(pagadas, default=0), len(pagadas) + 1):
+                raise ValueError("Debes conservar las cuotas pagadas y al menos una pendiente.")
+
             cantidad = int(texto)
             accion = request.form.get("accion")
 
@@ -8936,6 +8943,8 @@ def editar_cronograma(compra_id):
                             f"La cuota {numero} debe ser mayor que cero."
                         )
 
+                    if numero in pagadas and importe != pagadas[numero]:
+                        raise ValueError(f"La cuota {numero} ya fue pagada y no se puede cambiar.")
                     importes.append(importe)
 
                 if sum(importes, Decimal("0")) != total:
@@ -8951,7 +8960,8 @@ def editar_cronograma(compra_id):
 
                 # Mantener los registros y fechas que se conservan.
                 for cuota, importe in zip(cuotas, importes):
-                    cuota.monto = float(importe)
+                    if cuota.numero not in pagadas:
+                        cuota.monto = float(importe)
 
                 # Quitar únicamente las últimas cuotas sin pagos.
                 for cuota in cuotas[cantidad:]:
@@ -9040,6 +9050,9 @@ def editar_cronograma(compra_id):
         montos[:cantidad] + [""] * cantidad
     )[:cantidad]
 
+    for numero, monto in pagadas.items():
+        montos[numero - 1] = format(monto, ".2f")
+
     fechas = _fechas_cronograma(cuotas, cantidad)
     base["estado"] = _huella_cronograma(compra, cuotas)
 
@@ -9050,10 +9063,14 @@ def editar_cronograma(compra_id):
         montos=montos,
         fechas=fechas,
         total=total,
+        pagadas=pagadas,
+        minimo=max(max(pagadas, default=0), len(pagadas) + 1),
         error_cronograma=error,
         token_cronograma=firmador.dumps(base),
         lotizacion=compra.lote.lotizacion
     )
+
+
 
 @app.route("/cambiar_lote_separacion/<int:sep_id>", methods=["GET", "POST"])
 @login_required
