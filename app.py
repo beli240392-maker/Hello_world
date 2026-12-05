@@ -4252,16 +4252,27 @@ def configurar_plano(lot_id):
 
         # Si es PDF, convertir su única página a imagen
         if extension == ".pdf" or archivo.mimetype == "application/pdf":
-            documento = pdfium.PdfDocument(contenido)
+            with pdfium.PdfDocument(contenido) as documento:
+                if len(documento) != 1:
+                    raise ValueError(
+                        "El PDF del plano debe tener exactamente una página."
+                    )
 
-            if len(documento) != 1:
-                raise ValueError(
-                    "El PDF del plano debe tener exactamente una página."
-                )
+                pagina = documento[0]
+                try:
+                    ancho, alto = pagina.get_size()
+                    if ancho <= 0 or alto <= 0:
+                        raise ValueError("El PDF tiene dimensiones inválidas.")
 
-            pagina = documento[0]
-            bitmap = pagina.render(scale=2.5)
-            imagen = bitmap.to_pil().convert("RGBA")
+                    # Calcular el tamaño antes de convertir para usar menos RAM.
+                    escala = min(2.5, 3000 / max(ancho, alto))
+                    bitmap = pagina.render(scale=escala)
+                    try:
+                        imagen = bitmap.to_pil().convert("RGB")
+                    finally:
+                        bitmap.close()
+                finally:
+                    pagina.close()
 
             nombre_guardado = (
                 os.path.splitext(nombre_original)[0] + ".png"
