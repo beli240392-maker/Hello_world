@@ -575,74 +575,7 @@
   formaPagoSelect.addEventListener("change", toggleCreditoFields);
 
   // Autocompletar cliente por DNI
-const dniInput = document.querySelector("input[name='dni']");
-
-if (dniInput && dniInput.type !== "hidden") dniInput.addEventListener("blur", function() {
-    const dni = this.value.trim();
-    if (dni.length < 8) return;
-
-    fetch(`/get_cliente_por_dni?dni=${dni}`)
-        .then(res => res.json())
-        .then(data => {
-            const msg = document.getElementById("msg_cliente");
-            
-            if (data) {
-                document.querySelector("input[name='nombre']").value = data.nombre;
-                document.querySelector("input[name='apellidos']").value = data.apellidos;
-                document.querySelector("input[name='correo']").value = data.correo;
-                document.querySelector("input[name='estado_civil']").value = data.estado_civil;
-                document.querySelector("input[name='ocupacion']").value = data.ocupacion;
-                document.querySelector("input[name='telefono']").value = data.telefono;
-                document.querySelector("input[name='direccion']").value = data.direccion;
-                document.querySelector("input[name='ciudad']").value = data.ciudad;
-                document.querySelector("input[name='provincia']").value = data.provincia || "";
-                document.querySelector("input[name='departamento']").value = data.departamento || "";
-                if (data.dni_frontal) {
-                    const bloqueFrontal = document.getElementById("dniFrontalUpload");
-                    if (bloqueFrontal) {
-                        bloqueFrontal.innerHTML = `
-                            <label class="form-label">Foto DNI Frontal (Ya registrada):</label>
-                            <div class="alert alert-success mb-0">
-                                ✅ DNI frontal ya registrado. No es necesario volver a subirlo.
-                            </div>
-                        `;
-                    }
-                }
-
-                if (data.dni_reverso) {
-                    const bloqueReverso = document.getElementById("dniReversoUpload");
-                    if (bloqueReverso) {
-                        bloqueReverso.innerHTML = `
-                            <label class="form-label">Foto DNI Reverso (Ya registrada):</label>
-                            <div class="alert alert-success mb-0">
-                                ✅ DNI reverso ya registrado. No es necesario volver a subirlo.
-                            </div>
-                        `;
-                    }
-                }
-
-                let hiddenId = document.querySelector("input[name='cliente_id']");
-                if (!hiddenId) {
-                    hiddenId = document.createElement("input");
-                    hiddenId.type = "hidden";
-                    hiddenId.name = "cliente_id";
-                    document.querySelector("form").appendChild(hiddenId);
-                }
-                hiddenId.value = data.id;
-
-                // ✅ Mensaje de éxito
-                msg.className = "alert alert-success mt-2";
-                msg.innerHTML = `✅ Cliente encontrado: <strong>${data.nombre} ${data.apellidos}</strong>`;
-                msg.style.display = "block";
-
-            } else {
-                // 🆕 Mensaje cliente nuevo
-                msg.className = "alert alert-info mt-2";
-                msg.innerHTML = "🆕 Cliente nuevo, completa los datos manualmente.";
-                msg.style.display = "block";
-            }
-        });
-});
+{% include "_consulta_dni.js.html" %}
   
 </script>
 

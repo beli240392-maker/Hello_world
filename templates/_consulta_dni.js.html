@@ -1,0 +1,176 @@
+(() => {
+  const campo = document.querySelector("input[name='dni']");
+  if (!campo || campo.type === "hidden") return;
+
+  const form = campo.form;
+  const msg = form.querySelector("#msg_cliente");
+  if (!msg) return;
+
+  const boton = document.createElement("button");
+  boton.type = "button";
+  boton.className = "btn btn-outline-primary btn-sm mt-2";
+  boton.textContent = "Consultar DNI en API Perú";
+  boton.hidden = true;
+  msg.after(boton);
+
+  const campos = [
+    "nombre", "apellidos", "correo", "estado_civil", "ocupacion",
+    "telefono", "direccion", "ciudad", "provincia", "departamento"
+  ];
+
+  const fotos = [
+    ["dni_frontal", "dniFrontalUpload", "DNI frontal"],
+    ["dni_reverso", "dniReversoUpload", "DNI reverso"]
+  ].map(([nombre, id, etiqueta]) => {
+    const bloque = form.querySelector("#" + id);
+    return {nombre, bloque, etiqueta, original: bloque?.innerHTML};
+  });
+
+  let revision = 0;
+  let dniSinFicha = "";
+  let ultimoBuscado = "";
+
+  function aviso(texto, tipo = "info") {
+    msg.className = "alert alert-" + tipo + " mt-2";
+    msg.textContent = texto;
+    msg.style.display = "block";
+  }
+
+  campo.addEventListener("input", () => {
+    revision++;
+    ultimoBuscado = "";
+    dniSinFicha = "";
+    boton.hidden = true;
+    boton.disabled = false;
+    msg.style.display = "none";
+
+    form.querySelector("input[name='cliente_id']")?.remove();
+
+    for (const nombre of campos) {
+      const input = form.elements.namedItem(nombre);
+      if (input) input.value = "";
+    }
+
+    // Restaura únicamente los dos campos de foto del DNI.
+    // No toca el voucher ni los datos del lote.
+    for (const foto of fotos) {
+      if (foto.bloque) foto.bloque.innerHTML = foto.original;
+    }
+  });
+
+  campo.addEventListener("blur", async () => {
+    const dni = campo.value.trim();
+    if (dni.length < 8 || dni === ultimoBuscado) return;
+
+    const turno = ++revision;
+    ultimoBuscado = dni;
+    const vigente = () => turno === revision && campo.value.trim() === dni;
+
+    try {
+      const url = new URL(
+        {{ url_for('get_cliente_por_dni')|tojson }},
+        window.location.origin
+      );
+      url.searchParams.set("dni", dni);
+
+      const res = await fetch(url, {cache: "no-store"});
+      if (!res.ok) throw new Error();
+      const cliente = await res.json();
+      if (!vigente()) return;
+
+      if (cliente === null) {
+        dniSinFicha = dni;
+        boton.hidden = !/^[0-9]{8}$/.test(dni);
+        aviso(boton.hidden
+          ? "Sin ficha en este proyecto. Completa los datos manualmente."
+          : "Sin ficha en este proyecto. Puedes consultar el DNI o completar los datos manualmente.");
+        return;
+      }
+
+      if (!cliente.id || String(cliente.dni) !== dni) throw new Error();
+
+      for (const nombre of campos) {
+        const input = form.elements.namedItem(nombre);
+        if (input) input.value = cliente[nombre] || "";
+      }
+
+      let id = form.querySelector("input[name='cliente_id']");
+      if (!id) {
+        id = document.createElement("input");
+        id.type = "hidden";
+        id.name = "cliente_id";
+        form.appendChild(id);
+      }
+      id.value = cliente.id;
+
+      for (const foto of fotos) {
+        if (foto.bloque && cliente[foto.nombre]) {
+          const nota = document.createElement("div");
+          nota.className = "alert alert-success mb-0";
+          nota.textContent = foto.etiqueta + " ya registrado. No es necesario volver a subirlo.";
+          foto.bloque.replaceChildren(nota);
+        }
+      }
+      aviso("Cliente encontrado: " + cliente.nombre + " " + cliente.apellidos, "success");
+
+    } catch {
+      if (!vigente()) return;
+      ultimoBuscado = "";
+      aviso("No se pudo comprobar la ficha local. Puedes reintentar o continuar manualmente.", "warning");
+    }
+  });
+
+  boton.addEventListener("click", async () => {
+    const dni = campo.value.trim();
+    if (boton.disabled || dni !== dniSinFicha || !/^[0-9]{8}$/.test(dni)) return;
+
+    const turno = revision;
+    const vigente = () => turno === revision && campo.value.trim() === dni;
+    boton.disabled = true;
+    aviso("Consultando DNI…");
+
+    const nombre = form.elements.namedItem("nombre");
+    const apellidos = form.elements.namedItem("apellidos");
+    const nombreAntes = nombre.value;
+    const apellidosAntes = apellidos.value;
+
+    try {
+      const headers = {
+        "Content-Type": "application/json",
+        "X-Requested-With": "XMLHttpRequest"
+      };
+      const csrf = form.querySelector("[name='csrf_token']");
+      if (csrf) headers["X-CSRFToken"] = csrf.value;
+
+      const res = await fetch({{ url_for('consulta_externa_dni')|tojson }}, {
+        method: "POST",
+        headers,
+        body: JSON.stringify({dni})
+      });
+      const datos = await res.json();
+      if (!vigente()) return;
+
+      if (!res.ok || !datos.nombre || !datos.apellidos) {
+        throw new Error(datos.error || "No se pudo consultar el DNI.");
+      }
+
+      // Respeta lo que el vendedor haya escrito mientras esperaba.
+      if (nombre.value !== nombreAntes || apellidos.value !== apellidosAntes) {
+        aviso("Se conservaron los nombres que acabas de escribir.", "info");
+        return;
+      }
+
+      nombre.value = datos.nombre;
+      apellidos.value = datos.apellidos;
+      boton.hidden = true;
+      aviso("DNI consultado. Revisa los nombres y completa los demás datos.", "success");
+
+    } catch (error) {
+      if (vigente()) {
+        aviso(error.message || "Consulta no disponible. Continúa manualmente.", "warning");
+      }
+    } finally {
+      if (vigente()) boton.disabled = false;
+    }
+  });
+})();

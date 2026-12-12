@@ -6,9 +6,25 @@ from models import Usuario, db
 
 
 # Cambiar esta versión al publicar nuevas novedades.
-NOVEDADES_VERSION = "20261105_02"
+NOVEDADES_VERSION = "202612_el_porvenir_01"
 
 NOVEDADES_CONTENIDO = (
+        {
+        "titulo": "Nueva lotización: El Porvenir – Olmos",
+        "texto": (
+            "El Porvenir ya forma parte del sistema. Si tienes acceso "
+            "al proyecto, selecciónalo en «Cambiar lotización» y entra "
+            "a «Lotes disponibles» para consultar las manzanas, "
+            "las áreas y la disponibilidad de cada lote."
+        ),
+        "icono": "🏡",
+        "roles": ("vendedor", "user", "admin", "superadmin"),
+        "selectores": ('[data-novedad="lotes"]',),
+        "ayuda": (
+            "Con El Porvenir como proyecto activo, abre «Lotes» "
+            "para consultar sus lotes por manzana."
+        ),
+    },
         {
         "titulo": "Estado de créditos en Reportes",
         "texto": (

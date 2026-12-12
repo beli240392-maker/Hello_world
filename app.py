@@ -2866,6 +2866,95 @@ def autocomplete_clientes():
     return jsonify(results)
 
 
+@app.post("/consulta_externa_dni")
+@login_required
+@lotizacion_required
+def consulta_externa_dni():
+    import json
+    import os
+    import re
+    import shutil
+    import subprocess
+
+    if not usuario_puede_acceder_lotizacion(
+        current_user, session.get("lotizacion_id")
+    ):
+        return jsonify(error="Proyecto no autorizado."), 403
+
+    if (
+        not request.is_json
+        or request.headers.get("X-Requested-With") != "XMLHttpRequest"
+    ):
+        return jsonify(error="Solicitud no válida."), 400
+
+    datos = request.get_json(silent=True)
+    dni = datos.get("dni") if isinstance(datos, dict) else None
+
+    if not isinstance(dni, str) or not re.fullmatch(r"[0-9]{8}", dni):
+        return jsonify(error="Escribe un DNI de 8 dígitos."), 400
+
+    token = os.environ.get("APIPERU_TOKEN", "").strip()
+    curl = shutil.which("curl.exe" if os.name == "nt" else "curl")
+
+    if not curl or not re.fullmatch(r"[A-Za-z0-9._~+/=|:-]+", token):
+        return jsonify(error="Revisa la configuración de API Perú."), 503
+
+    # Usa curl, que fue el método que funcionó en tu laptop.
+    # El token no se entrega al navegador ni se escribe en el comando.
+    config = (
+        f'header = "Authorization: Bearer {token}"\n'
+        f'data = "{{\\"dni\\":\\"{dni}\\"}}"\n'
+    )
+
+    try:
+        resultado = subprocess.run(
+            [
+                curl, "--disable", "--config", "-", "--silent",
+                "--max-time", "8",
+                "--header", "Content-Type: application/json",
+                "--write-out", "\\n%{http_code}",
+                "https://api.apiperu.pe/dni",
+            ],
+            input=config.encode(),
+            capture_output=True,
+            timeout=10,
+            check=False,
+        )
+
+        cuerpo, _, estado = resultado.stdout.rpartition(b"\n")
+
+        if resultado.returncode or estado != b"200":
+            return jsonify(
+                error="Consulta no disponible. Puedes continuar manualmente."
+            ), 502
+
+        respuesta = json.loads(cuerpo)
+        persona = respuesta.get("data") or {}
+
+        if (
+            respuesta.get("success") is not True
+            or str(persona.get("numero")) != dni
+        ):
+            return jsonify(error="No se confirmó ese DNI."), 422
+
+        nombre = (persona.get("nombres") or "").strip()
+        apellidos = " ".join(filter(None, [
+            (persona.get("apellido_paterno") or "").strip(),
+            (persona.get("apellido_materno") or "").strip(),
+        ]))
+
+        if not nombre or not apellidos:
+            return jsonify(error="No se recibieron nombres completos."), 422
+
+        salida = jsonify(nombre=nombre, apellidos=apellidos)
+        salida.headers["Cache-Control"] = "no-store"
+        return salida
+
+    except (OSError, subprocess.TimeoutExpired, ValueError, AttributeError):
+        return jsonify(
+            error="No hubo respuesta válida. Puedes continuar manualmente."
+        ), 502
+
 @app.route("/get_cliente_por_dni")
 @login_required
 def get_cliente_por_dni():
