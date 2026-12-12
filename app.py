@@ -2894,7 +2894,10 @@ def consulta_externa_dni():
         return jsonify(error="Escribe un DNI de 8 dígitos."), 400
 
     token = os.environ.get("APIPERU_TOKEN", "").strip()
-    curl = shutil.which("curl.exe" if os.name == "nt" else "curl")
+    curl = shutil.which(
+        "curl.exe" if os.name == "nt" else "curl",
+        path=None if os.name == "nt" else "/usr/local/bin:/usr/bin:/bin"
+    )
 
     if not curl or not re.fullmatch(r"[A-Za-z0-9._~+/=|:-]+", token):
         return jsonify(error="Revisa la configuración de API Perú."), 503
