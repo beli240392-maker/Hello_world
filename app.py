@@ -1834,6 +1834,7 @@ def registrar_separacion():
 @login_required
 def ver_cliente():
     session.setdefault("csrf_liberacion", secrets.token_urlsafe(32))
+    session.setdefault("csrf_foto_dni", secrets.token_urlsafe(32))
     cliente = None
     separaciones = []
     compras_contado = []
@@ -7654,9 +7655,9 @@ def _detectar_lotes_pdf(contenido):
 
         pagina = documento[0]
 
-        if pagina.rotation or pagina.cropbox != pagina.mediabox:
+        if pagina.cropbox != pagina.mediabox:
             raise ValueError(
-                "Exporta el plano sin rotación ni recorte de página."
+                "Exporta el plano sin recorte de página."
             )
 
         ancho, alto = pagina.rect.width, pagina.rect.height
@@ -7666,6 +7667,18 @@ def _detectar_lotes_pdf(contenido):
             raise ValueError(
                 "No se puede identificar la numeración de este PDF."
             )
+
+        matriz = pagina.rotation_matrix
+
+        palabras_cad = [
+            (
+                (w[0] + w[2]) / 2,
+                (w[1] + w[3]) / 2,
+                w[4].upper()
+            )
+            for w in palabras
+            if w[4].isdigit() or w[4].isalpha()
+        ]
 
         segmentos = []
 
@@ -7701,25 +7714,89 @@ def _detectar_lotes_pdf(contenido):
             if dibujo.get("closePath") and cadena:
                 cadena.append((cadena[-1][1], cadena[0][0]))
 
+            if len(segmentos) + len(cadena) > 12000:
+                raise ValueError(
+                    "Plano demasiado complejo. "
+                    "Exporta solo la lotización."
+                )
+
             segmentos.extend(
-                (a, b) for a, b in cadena if math.dist(a, b) > 2
+                (a, b) for a, b in cadena
+                if math.dist(a, b) > 2
             )
 
-        if not segmentos or len(segmentos) > 1000:
+        if not segmentos or len(segmentos) > 12000:
             raise ValueError(
                 "Este PDF necesita otro método de detección; "
                 "no se cambió nada."
             )
 
-    # Unir intersecciones y extremos casi coincidentes del dibujo CAD.
-    tolerancia = 0.4
-    cortes = [[(0, a), (1, b)] for a, b in segmentos]
+    # Seleccionar automáticamente el método de detección.
+    avanzado = bool(
+        matriz.b
+        or matriz.c
+        or matriz.a < 0
+        or len(segmentos) > 1000
+    )
+
+    tolerancia = 0.75 if avanzado else 0.4
+
+    # Optimizar la búsqueda de intersecciones.
+    margen = 2 * tolerancia
+
+    cajas = [
+        (
+            min(x, u),
+            max(x, u),
+            min(y, v),
+            max(y, v)
+        )
+        for (x, y), (u, v) in segmentos
+    ]
+
+    orden_x = sorted(
+        range(len(segmentos)),
+        key=lambda i: cajas[i][0]
+    )
+
+    pares = defaultdict(list)
+
+    pruebas = 0
+    candidatos = 0
+
+    for pos, i in enumerate(orden_x):
+        _, xmax, ymin, ymax = cajas[i]
+
+        for idx in range(pos + 1, len(orden_x)):
+            j = orden_x[idx]
+
+            x, _, y, Y = cajas[j]
+
+            if x > xmax + margen:
+                break
+
+            pruebas += 1
+
+            if pruebas > 4000000 or candidatos > 100000:
+                raise ValueError(
+                    "Demasiadas intersecciones. "
+                    "Simplifica el PDF."
+                )
+
+            if Y + margen >= ymin and y <= ymax + margen:
+                pares[min(i, j)].append(max(i, j))
+                candidatos += 1
+
+    cortes = [
+        [(0, a), (1, b)]
+        for a, b in segmentos
+    ]
 
     for i, (a, b) in enumerate(segmentos):
         r = resta(b, a)
         largo_r = math.dist(a, b)
 
-        for j in range(i + 1, len(segmentos)):
+        for j in sorted(pares[i]):
             c, d = segmentos[j]
             s = resta(d, c)
             largo_s = math.dist(c, d)
@@ -7823,7 +7900,9 @@ def _detectar_lotes_pdf(contenido):
     }
 
     visitados = set()
-    figuras = defaultdict(list)
+    figuras = []
+    clasicas = defaultdict(list)
+    operaciones = 0
 
     for a in grafo:
         for b in grafo[a]:
@@ -7837,23 +7916,34 @@ def _detectar_lotes_pdf(contenido):
 
             while arista not in visitados:
                 visitados.add(arista)
+
                 u, v = arista
                 recorrido.append(u)
 
                 vecinos = orden[v]
+
                 siguiente = vecinos[
-                    (vecinos.index(u)-1) % len(vecinos)
+                    (vecinos.index(u) - 1) % len(vecinos)
                 ]
 
                 arista = (v, siguiente)
 
             if (
                 arista != inicio
-                or len(recorrido) != len(set(recorrido))
+                or (
+                    avanzado
+                    and not 3 <= len(recorrido) <= 80
+                )
+                or (
+                    not avanzado
+                    and len(recorrido) != len(set(recorrido))
+                )
             ):
                 continue
 
-            poligono = [puntos[n] for n in recorrido]
+            poligono = [
+                puntos[n] for n in recorrido
+            ]
 
             area = sum(
                 cruz(x, y)
@@ -7863,18 +7953,226 @@ def _detectar_lotes_pdf(contenido):
                 )
             ) / 2
 
-            if not 1000 < area < 100000:
+            # Detector clásico para planos compatibles.
+            if not avanzado:
+
+                if 1000 < area < 100000:
+
+                    texto = [
+                        w[4] for w in palabras
+                        if dentro(
+                            (
+                                (w[0] + w[2]) / 2,
+                                (w[1] + w[3]) / 2
+                            ),
+                            poligono
+                        )
+                    ]
+
+                    clasicas[grupos[a]].append(
+                        (poligono, texto)
+                    )
+
                 continue
 
-            texto = [
-                w[4] for w in palabras
-                if dentro(
-                    ((w[0]+w[2])/2, (w[1]+w[3])/2),
-                    poligono
+            # Detector avanzado para planos grandes.
+            if not 50 < area < 100000:
+                continue
+
+            xs, ys = zip(*poligono)
+
+            x1, x2 = min(xs), max(xs)
+            y1, y2 = min(ys), max(ys)
+
+            operaciones += len(palabras)
+
+            if operaciones > 25000000:
+                raise ValueError(
+                    "Demasiados textos y contornos en el PDF."
                 )
+
+            texto = [
+                w for x, y, w in palabras_cad
+                if x1 <= x <= x2
+                and y1 <= y <= y2
+                and dentro((x, y), poligono)
             ]
 
-            figuras[grupos[a]].append((poligono, texto))
+            nums = [
+                w for w in texto
+                if w.isascii() and w.isdigit()
+            ]
+
+            if len(nums) != 1 or len(nums[0]) > 6:
+                continue
+
+            # Corregir pequeños trazos superpuestos.
+            if len(set(poligono)) != len(poligono):
+
+                def mitad(vertices):
+                    h = []
+
+                    for v in vertices:
+                        while (
+                            len(h) > 1
+                            and cruz(
+                                resta(h[-1], h[-2]),
+                                resta(v, h[-1])
+                            ) <= 0
+                        ):
+                            h.pop()
+
+                        h.append(v)
+
+                    return h[:-1]
+
+                bordes = sorted(set(poligono))
+
+                h = (
+                    mitad(bordes)
+                    + mitad(reversed(bordes))
+                )
+
+                nueva_area = sum(
+                    cruz(x, y)
+                    for x, y in zip(
+                        h,
+                        h[1:] + h[:1]
+                    )
+                ) / 2
+
+                if (
+                    len(h) < 3
+                    or abs(nueva_area - area)
+                    > min(2, area * 0.005)
+                ):
+                    continue
+
+                poligono = h
+
+            figuras.append(
+                (
+                    poligono,
+                    texto,
+                    str(int(nums[0]))
+                )
+            )
+
+    # Mantener el detector anterior para planos clásicos.
+    if not avanzado:
+        return _zonas_clasicas(
+            clasicas,
+            ancho,
+            alto
+        )
+
+    # Agrupar los lotes que comparten linderos.
+    vecinos = defaultdict(list)
+
+    def lados(p):
+        for a, b in zip(
+            p,
+            p[1:] + p[:1]
+        ):
+            yield tuple(sorted((a, b)))
+
+    for i, (p, _, _) in enumerate(figuras):
+        for lado in lados(p):
+            vecinos[lado].append(i)
+
+    vistos = set()
+    zonas = {}
+
+    for i in range(len(figuras)):
+
+        if i in vistos:
+            continue
+
+        pila = [i]
+        grupo = []
+
+        while pila:
+            j = pila.pop()
+
+            if j in vistos:
+                continue
+
+            vistos.add(j)
+            grupo.append(figuras[j])
+
+            for lado in lados(figuras[j][0]):
+                pila.extend(vecinos[lado])
+
+        textos = {
+            w
+            for _, t, _ in grupo
+            for w in t
+        }
+
+        # Reconocer manzanas de una o dos letras.
+        letras = {
+            w for w in textos
+            if 1 <= len(w) <= 2
+            and w.isalpha()
+        }
+
+        if len(letras) != 1 or "MANZANA" in textos:
+            continue
+
+        mz = letras.pop()
+
+        for p, texto, numero in grupo:
+
+            # Excluir las áreas de equipamiento.
+            if set(texto) & {
+                "PARQUE",
+                "EDUCACION",
+                "EDUCACIÓN",
+                "OTROS",
+                "RECREACIÓN",
+                "RECREACION"
+            }:
+                continue
+
+            clave = (mz, numero)
+
+            if clave in zonas:
+                raise ValueError(
+                    "Numeración repetida en el plano: "
+                    + "-".join(clave)
+                )
+
+            zona = []
+
+            for punto in p:
+
+                # Ajustar las coordenadas según la rotación.
+                x, y = fitz.Point(punto) * matriz
+
+                if not (
+                    0 <= x <= ancho
+                    and 0 <= y <= alto
+                ):
+                    raise ValueError(
+                        "Zona fuera del plano."
+                    )
+
+                zona.append({
+                    "x": round(x / ancho, 7),
+                    "y": round(y / alto, 7)
+                })
+
+            zonas[clave] = zona
+
+    if not zonas:
+        raise ValueError(
+            "No se identificaron zonas con seguridad."
+        )
+
+    return zonas
+
+
+def _zonas_clasicas(figuras, ancho, alto):
 
     resultado = {}
 
@@ -8028,6 +8326,26 @@ def procesar_plano_automatico(lot_id):
                 "No se cambió nada."
             )
 
+                # Evitar guardar una detección incompleta.
+        if faltantes:
+            raise ValueError(
+                f"Faltan {len(faltantes)} lotes en la detección: "
+                + ", ".join(faltantes[:12])
+                + ". No se guardaron cambios."
+            )
+
+        # Proteger las zonas configuradas anteriormente.
+        anteriores = (lot.plano_config or {}).get("lotes", {})
+
+        if not isinstance(anteriores, dict) or any(
+            zonas.get(k) != zona
+            for k, zona in anteriores.items()
+        ):
+            raise ValueError(
+                "Hay zonas anteriores distintas. "
+                "Se conservaron sin cambios."
+            )
+
         lot.plano_config = {
             "version": 1,
             "lotes": zonas,
@@ -8038,21 +8356,21 @@ def procesar_plano_automatico(lot_id):
         db.session.commit()
 
         flash(
-            f"Plano procesado: {len(zonas)} lotes asociados "
-            "automáticamente. Se reemplazaron las zonas anteriores; "
-            "no se modificaron ventas ni lotes.",
+            f"Plano procesado: {len(zonas)} lotes asociados.",
             "success"
         )
 
-        if faltantes:
-            detalle = ", ".join(faltantes[:20])
+        # Informar si existen lotes adicionales en el PDF.
+        sobrantes = sorted(detectados.keys() - claves)
 
-            if len(faltantes) > 20:
-                detalle += ", …"
+        if sobrantes:
+            detalle = ", ".join(
+                f"{m}-{n}" for m, n in sobrantes[:12]
+            )
 
             flash(
-                f"Sin coincidencia en el PDF "
-                f"({len(faltantes)}): {detalle}.",
+                f"En el PDF sin registrar ({len(sobrantes)}): "
+                f"{detalle}. No se crearon lotes.",
                 "warning"
             )
 
@@ -11173,6 +11491,147 @@ def corregir_fecha_operacion(tipo, operacion_id):
         error=error,
         token_fecha=token
     ), codigo
+
+# ---------------- ACTUALIZAR FOTOGRAFÍAS DNI ----------------
+
+def _limpiar_dni_anterior(ruta):
+    from pathlib import Path
+
+    if not ruta or not re.fullmatch(
+        r"dni/[a-zA-Z0-9_.-]+\.(jpg|jpeg|png|webp)", ruta, re.I
+    ):
+        return
+
+    carpeta = Path(app.static_folder) / "dni"
+    foto = carpeta / Path(ruta).name
+
+    if carpeta.is_symlink() or foto.is_symlink() or not foto.is_file():
+        return
+
+    # Comprobar que ningún registro necesite la fotografía.
+    for modelo, campos in (
+        (Cliente, ("dni_frontal", "dni_reverso")),
+        (Historial, ("datos_operacion",)),
+        (TransferenciaTitular, (
+            "datos_cliente_anterior",
+            "datos_cliente_nuevo",
+            "datos_compra"
+        )),
+        (Documento, ("ruta",)),
+        (Compra, (
+            "otros_documentos",
+            "acta_entrega",
+            "escritura",
+            "boucher_inicial"
+        )),
+        (Separacion, ("boucher",)),
+        (Pago, ("boucher",)),
+    ):
+        filtros = [
+            cast(getattr(modelo, campo), db.Text).contains(
+                foto.name, autoescape=True
+            )
+            for campo in campos
+        ]
+
+        if db.session.query(modelo.id).filter(or_(*filtros)).first():
+            return
+
+    # Eliminar únicamente la fotografía anterior sin referencias.
+    foto.unlink()
+
+
+@app.post("/cliente/<int:cliente_id>/foto-dni/<lado>")
+@login_required
+@lotizacion_required
+@superadmin_required
+def cambiar_foto_dni(cliente_id, lado):
+    from flask import abort
+
+    if lado not in ("frontal", "reverso"):
+        abort(404)
+
+    token = session.get("csrf_foto_dni")
+
+    if not token or request.form.get("csrf") != token:
+        abort(403)
+
+    cliente = (
+        _clientes_del_proyecto(session["lotizacion_id"])
+        .filter(Cliente.id == cliente_id)
+        .with_for_update(of=Cliente)
+        .first_or_404()
+    )
+
+    campo = "dni_" + lado
+    anterior = getattr(cliente, campo)
+
+    volver = (
+        url_for("ver_cliente", cliente_id=cliente_id)
+        + "#fotos-dni"
+    )
+
+    # Evitar sobrescribir una fotografía modificada recientemente.
+    if request.form.get("anterior") != (anterior or ""):
+        flash(
+            "La foto cambió. Revisa la actual antes de continuar.",
+            "warning"
+        )
+        return redirect(volver)
+
+    creados = []
+
+    try:
+        nueva = _guardar_dni_titular(
+            request.files.get("foto"),
+            creados
+        )
+
+        if not nueva:
+            raise ValueError("Selecciona una foto.")
+
+        setattr(cliente, campo, nueva)
+
+        # Registrar la actividad del superadmin.
+        db.session.add(ActividadUsuario(**_datos_actividad(
+            f"Actualizó DNI {lado}",
+            cliente=cliente
+        )))
+
+        db.session.commit()
+
+    except Exception as error:
+        db.session.rollback()
+        _retirar_archivos_registro(creados)
+
+        if isinstance(error, ValueError):
+            flash(str(error), "warning")
+        else:
+            app.logger.exception("Error al guardar DNI")
+            flash("No se pudo actualizar la foto.", "danger")
+
+        return redirect(volver)
+
+    # La fotografía nueva ya se guardó correctamente.
+    try:
+        _limpiar_dni_anterior(anterior)
+
+    except Exception:
+        db.session.rollback()
+
+        app.logger.exception(
+            "No se pudo retirar el DNI anterior"
+        )
+
+        flash(
+            "Foto actualizada. No se pudo retirar el archivo anterior.",
+            "warning"
+        )
+
+    else:
+        flash("Foto del DNI actualizada.", "success")
+
+    return redirect(volver)
 
 # ------------------- MAIN -------------------
 if __name__ == "__main__":

@@ -1260,7 +1260,7 @@
               Selecciona una imagen para ampliarla.
             </p>
 
-            <div class="pm-dni-grid">
+            <div class="pm-dni-grid" id="fotos-dni">
 
               {% for ruta, etiqueta in [
                 (cliente.dni_frontal, 'DNI frontal'),
@@ -1300,7 +1300,41 @@
                     <div class="pm-no-image">
                       No disponible
                     </div>
-                  {% endif %}
+                                    {% endif %}
+
+                  {% if current_user.rol == 'superadmin' %}
+
+                    {% set lado = 'frontal' if loop.first else 'reverso' %}
+
+                    <form class="mt-2"
+                          method="POST"
+                          enctype="multipart/form-data"
+                          action="{{ url_for('cambiar_foto_dni',
+                                    cliente_id=cliente.id,
+                                    lado=lado) }}">
+
+                      <input type="hidden"
+                            name="csrf"
+                            value="{{ session.csrf_foto_dni }}">
+
+                      <input type="hidden"
+                            name="anterior"
+                            value="{{ ruta or '' }}">
+
+                      <input type="file"
+                            name="foto"
+                            hidden
+                            accept="image/jpeg,image/png,image/webp"
+                            onchange="confirmarFotoDni(this, '{{ lado }}')">
+
+                      <button type="button"
+                              class="btn btn-outline-primary btn-sm w-100"
+                              onclick="this.form.elements.foto.click()">
+                        📷 {{ 'Cambiar foto' if ruta else 'Agregar foto' }}
+                      </button>
+
+                    </form>
+                                      {% endif %}
 
                 </figure>
 
@@ -2752,4 +2786,27 @@ function confirmarLiberacionConHistorial(formulario, pregunta) {
 }
 </script>
 
+<script>
+function confirmarFotoDni(input, lado) {
+  const foto = input.files[0];
+  if (!foto) return;
+
+  if (foto.size > 8 * 1024 * 1024) {
+    alert("La fotografía no debe superar los 8 MB.");
+    input.value = "";
+    return;
+  }
+
+  const existe = input.form.elements.anterior.value;
+  const mensaje = existe
+    ? `¿Deseas reemplazar la fotografía del DNI ${lado}?`
+    : `¿Deseas agregar la fotografía del DNI ${lado}?`;
+
+  if (confirm(mensaje)) {
+    input.form.requestSubmit();
+  } else {
+    input.value = "";
+  }
+}
+</script>
 {% endblock %}
