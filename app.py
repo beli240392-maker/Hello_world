@@ -7623,7 +7623,7 @@ def generar_acta_entrega(compra_id):
         url_for("detalle_lote", lote_id=lote.id)
     )
 
-def _detectar_lotes_pdf(contenido):
+def _detectar_lotes_pdf(contenido, tolerancia_cad=0.75):
     """Detector vectorial probado con el plano de Morerilla; no crea lotes."""
     import math
     from collections import defaultdict
@@ -7739,7 +7739,7 @@ def _detectar_lotes_pdf(contenido):
         or len(segmentos) > 1000
     )
 
-    tolerancia = 0.75 if avanzado else 0.4
+    tolerancia = tolerancia_cad if avanzado else 0.4
 
     # Optimizar la búsqueda de intersecciones.
     margen = 2 * tolerancia
@@ -8274,7 +8274,41 @@ def procesar_plano_automatico(lot_id):
             )
 
         original = bytes(lot.plano_pdf)
+
+        # Primer intento con el detector habitual.
         detectados = _detectar_lotes_pdf(original)
+
+        # Consultar los lotes registrados en este proyecto.
+        claves_registradas = set()
+
+        for lote_actual in Lote.query.filter_by(
+            lotizacion_id=lot_id
+        ).all():
+
+            numero_actual = str(lote_actual.numero).strip()
+
+            if numero_actual.isascii() and numero_actual.isdigit():
+                numero_actual = str(int(numero_actual))
+
+            claves_registradas.add((
+                str(lote_actual.manzana).strip().upper(),
+                numero_actual
+            ))
+
+        # Segundo intento únicamente si faltan lotes.
+        if not claves_registradas.issubset(detectados):
+
+            intento = _detectar_lotes_pdf(
+                original,
+                tolerancia_cad=1.5
+            )
+
+            # Aceptar únicamente una detección completa.
+            if (
+                claves_registradas.issubset(intento)
+                and detectados.keys() <= intento.keys()
+            ):
+                detectados = intento
 
         # Releer al guardar para no sobrescribir un PDF recién cambiado.
         lot = (
