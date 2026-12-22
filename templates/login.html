@@ -2,529 +2,1516 @@
 {% block content %}
 
 <style>
-  @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap');
-  
-  * {
-    margin: 0;
-    padding: 0;
+
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700;800&family=Playfair+Display:wght@500;600;700&display=swap');
+
+/* ==========================================
+   CONFIGURACIÓN GENERAL
+========================================== */
+
+.acceso-inmobiliario {
+    --azul: #092443;
+    --azul-oscuro: #061b35;
+    --cobre: #bd673d;
+    --marfil: #fcf6ed;
+
+    position: fixed;
+    inset: 0;
+    z-index: 1050;
+    overflow-y: auto;
+    overflow-x: hidden;
+
+    background:
+        radial-gradient(
+            ellipse at 20% 40%,
+            #fffaf4 0%,
+            transparent 65%
+        ),
+        linear-gradient(
+            135deg,
+            #fbf1e5,
+            #fffaf3 60%,
+            #f7ecdf
+        );
+
+    color: var(--azul);
+    font-family: 'DM Sans', Arial, sans-serif;
+}
+
+.acceso-inmobiliario *,
+.acceso-inmobiliario *::before,
+.acceso-inmobiliario *::after {
     box-sizing: border-box;
-  }
+}
 
-  body {
-    font-family: 'Poppins', sans-serif;
-    overflow: hidden;
-  }
+/* ==========================================
+   DISTRIBUCIÓN PRINCIPAL
+========================================== */
 
-  .login-container {
-    display: flex;
-    height: 100vh;
+.acceso-contenedor {
     position: relative;
-  }
+    display: grid;
+    grid-template-columns: 56% 44%;
+    min-height: 100vh;
+    min-height: 100svh;
+    width: 100%;
+}
 
-  /* ============================================
-     LADO IZQUIERDO - Mejorado con animaciones
-  ============================================ */
-  .login-image {
-    flex: 1;
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+/* ==========================================
+   PANEL IZQUIERDO
+========================================== */
+
+.acceso-visual {
     position: relative;
     display: flex;
     flex-direction: column;
-    justify-content: center;
-    align-items: center;
-    padding: 3rem;
-    text-align: center;
     overflow: hidden;
-  }
+    min-width: 0;
+}
 
-  /* Efecto de burbujas animadas en el fondo */
-  .login-image::before {
-    content: '';
-    position: absolute;
-    width: 500px;
-    height: 500px;
-    background: rgba(255, 255, 255, 0.1);
-    border-radius: 50%;
-    top: -250px;
-    left: -250px;
-    animation: float 20s infinite ease-in-out;
-  }
-
-  .login-image::after {
-    content: '';
-    position: absolute;
-    width: 300px;
-    height: 300px;
-    background: rgba(255, 255, 255, 0.08);
-    border-radius: 50%;
-    bottom: -150px;
-    right: -150px;
-    animation: float 15s infinite ease-in-out reverse;
-  }
-
-  @keyframes float {
-    0%, 100% { transform: translate(0, 0) scale(1); }
-    50% { transform: translate(50px, 50px) scale(1.1); }
-  }
-
-  .welcome-content {
+.acceso-marca {
     position: relative;
     z-index: 2;
-    animation: fadeInUp 1s ease-out;
-  }
+    padding: 55px 0 0 7%;
+    animation: entradaMarca 1s ease both;
+}
 
-  @keyframes fadeInUp {
-    from {
-      opacity: 0;
-      transform: translateY(30px);
-    }
-    to {
-      opacity: 1;
-      transform: translateY(0);
-    }
-  }
+.acceso-marca span {
+    display: block;
+    font-size: clamp(14px, 1.5vw, 23px);
+    font-weight: 600;
+    letter-spacing: 8px;
+    color: var(--cobre);
+    margin-bottom: 8px;
+    line-height: 1.4;
+}
 
-  .login-image h1 {
-    font-weight: 700;
-    font-size: 2.7rem;
-    color: #ffffff;
-    margin-bottom: 1rem;
-    text-shadow: 0 2px 20px rgba(0, 0, 0, 0.2);
-    animation: fadeInUp 1s ease-out 0.2s backwards;
-  }
+.acceso-marca h1 {
+    font-family: 'DM Sans', Arial, sans-serif;
+    font-size: clamp(30px, 3.6vw, 60px);
+    font-weight: 800;
+    letter-spacing: -1.8px;
+    line-height: 1.1;
+    color: var(--azul-oscuro);
+    margin: 0;
+}
 
-  .login-image p {
-    max-width: 400px;
-    font-size: 1.1rem;
-    color: rgba(255, 255, 255, 0.9);
-    line-height: 1.6;
-    animation: fadeInUp 1s ease-out 0.4s backwards;
-  }
+/* ==========================================
+   ILUSTRACIÓN ARQUITECTÓNICA
+========================================== */
 
-  .emoji-wave {
-    display: inline-block;
-    animation: wave 2s ease-in-out infinite;
-    transform-origin: 70% 70%;
-  }
-
-  @keyframes wave {
-    0%, 100% { transform: rotate(0deg); }
-    10%, 30% { transform: rotate(14deg); }
-    20% { transform: rotate(-8deg); }
-    40% { transform: rotate(-4deg); }
-    50% { transform: rotate(10deg); }
-  }
-
-  /* Decoración adicional */
-  .decorative-circle {
-    position: absolute;
-    border-radius: 50%;
-    background: rgba(255, 255, 255, 0.1);
-    animation: pulse 3s ease-in-out infinite;
-  }
-
-  .decorative-circle:nth-child(1) {
-    width: 100px;
-    height: 100px;
-    top: 20%;
-    left: 10%;
-    animation-delay: 0s;
-  }
-
-  .decorative-circle:nth-child(2) {
-    width: 150px;
-    height: 150px;
-    bottom: 25%;
-    left: 70%;
-    animation-delay: 1s;
-  }
-
-  .decorative-circle:nth-child(3) {
-    width: 80px;
-    height: 80px;
-    top: 60%;
-    left: 15%;
-    animation-delay: 2s;
-  }
-
-  @keyframes pulse {
-    0%, 100% { 
-      transform: scale(1);
-      opacity: 0.3;
-    }
-    50% { 
-      transform: scale(1.2);
-      opacity: 0.15;
-    }
-  }
-
-  /* ============================================
-     LADO DERECHO - Formulario mejorado
-  ============================================ */
-  .login-form {
+.acceso-ilustracion {
+    position: relative;
     flex: 1;
-    background: #f8f9fa;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-top: 12px;
+    min-height: 430px;
+}
+
+.acceso-ilustracion svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+    animation: entradaPlano 1.3s ease both;
+}
+
+.acceso-ilustracion::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+
+    background: linear-gradient(
+        to right,
+        transparent 80%,
+        rgba(255,250,243,.55) 95%,
+        rgba(255,250,243,.9)
+    );
+}
+
+.lote-destacado {
+    animation: iluminarLote 5s ease-in-out infinite;
+}
+
+/* ==========================================
+   PANEL DERECHO
+========================================== */
+
+.acceso-panel {
+    position: relative;
     display: flex;
     justify-content: center;
     align-items: center;
-    padding: 2rem;
-  }
-
-  .card {
-    width: 100%;
-    max-width: 450px;
-    padding: 3rem 2.5rem;
-    border-radius: 24px;
-    background: #ffffff;
-    box-shadow: 
-      0 10px 40px rgba(0, 0, 0, 0.08),
-      0 20px 80px rgba(0, 0, 0, 0.05);
-    border: 1px solid rgba(255, 255, 255, 0.8);
-    animation: slideInRight 0.6s ease-out;
-  }
-
-  @keyframes slideInRight {
-    from {
-      opacity: 0;
-      transform: translateX(50px);
-    }
-    to {
-      opacity: 1;
-      transform: translateX(0);
-    }
-  }
-
-  .card h3 {
-    font-size: 1.8rem;
-    font-weight: 700;
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    margin-bottom: 0.5rem;
-  }
-
-  .card-subtitle {
-    color: #6c757d;
-    font-size: 0.95rem;
-    margin-bottom: 2rem;
-    text-align: center;
-  }
-
-  .form-label {
-    font-weight: 600;
-    color: #495057;
-    margin-bottom: 0.5rem;
-    font-size: 0.9rem;
-  }
-
-  .form-control, .form-select {
-    border-radius: 12px;
-    padding: 0.75rem 1rem;
-    border: 2px solid #e9ecef;
-    font-size: 0.95rem;
-    transition: all 0.3s ease;
-    background: #f8f9fa;
-  }
-
-  .form-control:focus, .form-select:focus {
-    border-color: #667eea;
-    box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.15);
-    background: #ffffff;
-    transform: translateY(-2px);
-  }
-
-  .input-group {
-    position: relative;
-  }
-
-  .input-group .form-control {
-    border-right: none;
-    padding-right: 3rem;
-  }
-
-  .input-group .btn {
-    position: absolute;
-    right: 4px;
-    top: 50%;
-    transform: translateY(-50%);
-    border: none;
-    background: transparent;
-    color: #6c757d;
-    padding: 0.5rem 0.75rem;
-    z-index: 10;
-    transition: all 0.3s ease;
-  }
-
-  .input-group .btn:hover {
-    color: #667eea;
-    transform: translateY(-50%) scale(1.1);
-  }
-
-  .btn-primary {
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-    border: none;
-    font-weight: 600;
-    border-radius: 12px;
-    padding: 0.85rem;
-    font-size: 1rem;
-    transition: all 0.4s ease;
-    position: relative;
-    overflow: hidden;
-    box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
-  }
-
-  .btn-primary::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: -100%;
-    width: 100%;
-    height: 100%;
-    background: linear-gradient(135deg, #764ba2 0%, #667eea 100%);
-    transition: all 0.4s ease;
-    z-index: -1;
-  }
-
-  .btn-primary:hover::before {
-    left: 0;
-  }
-
-  .btn-primary:hover {
-    transform: translateY(-3px);
-    box-shadow: 0 8px 25px rgba(102, 126, 234, 0.4);
-  }
-
-  .btn-primary:active {
-    transform: translateY(-1px);
-  }
-
-  /* Alertas mejoradas */
-  .alert {
-    border-radius: 12px;
-    border: none;
-    animation: slideDown 0.4s ease-out;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-  }
-
-  @keyframes slideDown {
-    from {
-      opacity: 0;
-      transform: translateY(-20px);
-    }
-    to {
-      opacity: 1;
-      transform: translateY(0);
-    }
-  }
-
-  .alert-danger {
-    background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
-    color: white;
-  }
-
-  .alert-success {
-    background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
-    color: white;
-  }
-
-  .alert-info {
-    background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
-    color: white;
-  }
-
-  /* Efecto de carga en el input */
-  .form-control:valid {
-    border-color: #28a745;
-  }
-
-  /* Placeholder mejorado */
-  .form-control::placeholder {
-    color: #adb5bd;
-    font-size: 0.9rem;
-  }
-
-  /* Select mejorado */
-  /* Select corregido */
-  .form-select {
-      cursor: pointer;
-      background-image: none !important;
-      -webkit-appearance: auto !important;
-      -moz-appearance: auto !important;
-      appearance: auto !important;
-      padding-right: 1rem;
-  }
-
-  /* ============================================
-     RESPONSIVE
-  ============================================ */
-  @media (max-width: 992px) {
-    .login-container {
-      flex-direction: column;
-    }
-
-    .login-image {
-      display: none;
-    }
-
-    .login-form {
-      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-    }
-
-    .card {
-      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
-    }
-  }
-
-  @media (max-width: 576px) {
-    .card {
-      padding: 2rem 1.5rem;
-    }
-
-    .card h3 {
-      font-size: 1.5rem;
-    }
-  }
-
-  /* Loading animation */
-  .btn-primary:disabled {
-    opacity: 0.7;
-    cursor: not-allowed;
-  }
-
-  /* Iconos animados */
-  .icon-lock {
-    display: inline-block;
-    animation: lockShake 2s ease-in-out infinite;
-  }
-
-  @keyframes lockShake {
-    0%, 100% { transform: rotate(0deg); }
-    25% { transform: rotate(-5deg); }
-    75% { transform: rotate(5deg); }
-  }
-</style>
-
-<div class="login-container">
-  <!-- ============================================
-       LADO IZQUIERDO - Bienvenida
-  ============================================ -->
-  <div class="login-image">
-    <div class="decorative-circle"></div>
-    <div class="decorative-circle"></div>
-    <div class="decorative-circle"></div>
-    
-    <div class="welcome-content">
-      <h1>Bienvenido <span class="emoji-wave">👋</span></h1>
-      <p>Gestiona tus lotizaciones de forma fácil y segura.</p>
-    </div>
-  </div>
-
-  <!-- ============================================
-       LADO DERECHO - Formulario
-  ============================================ -->
-  <div class="login-form">
-    <div class="card border-0">
-      <h3 class="text-center">
-        <span class="icon-lock">🔐</span> Iniciar Sesión
-      </h3>
-      <p class="card-subtitle">Ingresa tus credenciales para continuar</p>
-
-      <!-- Mensajes Flash -->
-      {% with messages = get_flashed_messages(with_categories=true) %}
-        {% if messages %}
-          {% for category, message in messages %}
-            <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
-              {{ message }}
-              <button type="button" class="btn-close btn-close-white" data-bs-dismiss="alert"></button>
-            </div>
-          {% endfor %}
-        {% endif %}
-      {% endwith %}
-
-      <form method="POST" autocomplete="off" id="loginForm">
-        <div class="mb-3">
-          <label for="usuario" class="form-label">Usuario</label>
-          <input 
-            type="text" 
-            class="form-control" 
-            name="usuario" 
-            id="usuario" 
-            placeholder="Ingrese su usuario" 
-            required
-            autofocus
-          >
-        </div>
-
-        <div class="mb-3">
-          <label for="password" class="form-label">Contraseña</label>
-          <div class="input-group">
-            <input 
-              type="password" 
-              class="form-control" 
-              name="password" 
-              id="password" 
-              placeholder="Ingrese su contraseña" 
-              required
-            >
-            <button type="button" class="btn btn-outline-secondary" onclick="togglePassword()">
-              <i class="bi bi-eye-fill" id="toggleIcon"></i>
-            </button>
-          </div>
-        </div>
-
-        <div class="mb-4">
-          <label for="lotizacion_id" class="form-label">Seleccionar Lotización</label>
-          <select name="lotizacion_id" id="lotizacion_id" class="form-select" required>
-            <option value="">-- Selecciona una lotización --</option>
-            {% for l in lotizaciones %}
-              <option value="{{ l.id }}">{{ l.nombre }}</option>
-            {% endfor %}
-          </select>
-        </div>
-
-        <div class="d-grid">
-          <button type="submit" class="btn btn-primary btn-lg" id="submitBtn">
-            Ingresar
-          </button>
-        </div>
-      </form>
-    </div>
-  </div>
-</div>
-
-<script>
-// Toggle password visibility
-function togglePassword() {
-  const passwordInput = document.getElementById("password");
-  const icon = document.getElementById("toggleIcon");
-  
-  if (passwordInput.type === "password") {
-    passwordInput.type = "text";
-    icon.classList.remove("bi-eye-fill");
-    icon.classList.add("bi-eye-slash-fill");
-  } else {
-    passwordInput.type = "password";
-    icon.classList.remove("bi-eye-slash-fill");
-    icon.classList.add("bi-eye-fill");
-  }
+    min-width: 0;
+    padding: 60px 9% 60px 7%;
 }
 
-// Efecto de envío del formulario
-document.getElementById('loginForm').addEventListener('submit', function(e) {
-  const btn = document.getElementById('submitBtn');
-  btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Ingresando...';
-  btn.disabled = true;
-});
+.acceso-formulario {
+    width: 100%;
+    max-width: 500px;
+    animation: entradaFormulario .9s ease both;
+}
 
-// Enter en cualquier campo envía el formulario
-document.querySelectorAll('.form-control, .form-select').forEach(input => {
-  input.addEventListener('keypress', function(e) {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      document.getElementById('loginForm').submit();
+.acceso-titulo {
+    font-family: 'Playfair Display', Georgia, serif;
+    font-size: clamp(48px, 5.3vw, 82px);
+    font-weight: 600;
+    color: var(--azul-oscuro);
+    letter-spacing: -2.5px;
+    line-height: 1.15;
+    margin: 0 0 42px;
+}
+
+/* ==========================================
+   CAMPOS
+========================================== */
+
+.acceso-campo {
+    margin-bottom: 25px;
+}
+
+.acceso-campo label {
+    display: block;
+    margin-bottom: 9px;
+    color: var(--azul-oscuro);
+    font-family: 'DM Sans', Arial, sans-serif;
+    font-size: 17px;
+    font-weight: 700;
+}
+
+.acceso-control {
+    position: relative;
+    display: flex;
+    align-items: center;
+    width: 100%;
+}
+
+.acceso-control input,
+.acceso-control select {
+    width: 100%;
+    min-width: 0;
+    height: 58px;
+    padding: 0 19px;
+
+    border: 1.4px solid #536981;
+    border-radius: 10px;
+
+    background: rgba(255,255,255,.86);
+    color: var(--azul-oscuro);
+
+    font-family: 'DM Sans', Arial, sans-serif;
+    font-size: 16px;
+    font-weight: 400;
+
+    outline: none;
+
+    transition:
+        border-color .25s ease,
+        box-shadow .25s ease,
+        background .25s ease;
+}
+
+.acceso-control input::placeholder {
+    color: #737780;
+    opacity: 1;
+}
+
+.acceso-control input:hover,
+.acceso-control select:hover {
+    border-color: var(--azul);
+}
+
+.acceso-control input:focus,
+.acceso-control select:focus {
+    border-color: var(--cobre);
+    background: #fff;
+    box-shadow: 0 0 0 4px rgba(189,103,61,.12);
+}
+
+.acceso-control select {
+    appearance: none;
+    -webkit-appearance: none;
+    cursor: pointer;
+    padding-right: 48px;
+}
+
+.acceso-control select:invalid {
+    color: #737780;
+}
+
+.acceso-control select option {
+    color: var(--azul);
+    background: #fff;
+}
+
+.acceso-control #password {
+    padding-right: 55px;
+}
+
+/* ==========================================
+   ICONOS
+========================================== */
+
+.acceso-ojo {
+    position: absolute;
+    right: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 42px;
+    height: 42px;
+
+    border: none;
+    background: transparent;
+    color: var(--azul);
+    cursor: pointer;
+
+    border-radius: 8px;
+    transition: all .25s ease;
+}
+
+.acceso-ojo:hover {
+    color: var(--cobre);
+    background: #f8eee5;
+}
+
+.acceso-flecha {
+    position: absolute;
+    right: 18px;
+    pointer-events: none;
+    color: var(--azul);
+}
+
+.acceso-icono {
+    width: 23px;
+    height: 23px;
+
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.acceso-ojo:focus-visible,
+.acceso-boton:focus-visible {
+    outline: 3px solid var(--cobre);
+    outline-offset: 4px;
+}
+
+/* ==========================================
+   BOTÓN INGRESAR
+========================================== */
+
+.acceso-boton {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 24px;
+
+    width: 100%;
+    min-height: 64px;
+    margin-top: 36px;
+    padding: 15px 20px;
+
+    border: none;
+    border-radius: 11px;
+
+    background: linear-gradient(
+        115deg,
+        #092947,
+        #061f3b
+    );
+
+    color: white;
+
+    font-family: 'DM Sans', Arial, sans-serif;
+    font-size: 21px;
+    font-weight: 700;
+
+    box-shadow: 0 8px 20px rgba(9,36,67,.12);
+    cursor: pointer;
+
+    transition:
+        transform .3s ease,
+        box-shadow .3s ease,
+        background .3s ease;
+}
+
+.acceso-boton svg {
+    width: 31px;
+    height: 31px;
+    color: #e8925c;
+    transition: transform .3s ease;
+}
+
+.acceso-boton:hover {
+    transform: translateY(-3px);
+
+    background: linear-gradient(
+        115deg,
+        #123c64,
+        #0a2b4d
+    );
+
+    box-shadow: 0 12px 28px rgba(9,36,67,.22);
+}
+
+.acceso-boton:hover svg {
+    transform: translateX(7px);
+}
+
+.acceso-boton:active {
+    transform: translateY(0);
+}
+
+.acceso-boton:disabled {
+    opacity: .8;
+    cursor: wait;
+}
+
+/* ==========================================
+   MENSAJES DEL SISTEMA
+========================================== */
+
+.acceso-alerta {
+    position: relative;
+    margin-bottom: 22px;
+    padding: 15px 42px 15px 17px;
+
+    background: #eaf0f7;
+    color: #163c62;
+
+    border-left: 4px solid #315d86;
+    border-radius: 8px;
+
+    font-size: 14px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.acceso-alerta-danger,
+.acceso-alerta-error {
+    background: #fcebe8;
+    border-left-color: #c44236;
+    color: #98291e;
+}
+
+.acceso-alerta-success {
+    background: #e6f4eb;
+    border-left-color: #2e8b57;
+    color: #226443;
+}
+
+.acceso-alerta-warning {
+    background: #fff0d9;
+    border-left-color: #bf7a22;
+    color: #815018;
+}
+
+.acceso-cerrar {
+    position: absolute;
+    top: 9px;
+    right: 13px;
+    background: transparent;
+    border: none;
+    color: inherit;
+    font-size: 23px;
+    cursor: pointer;
+}
+
+/* ==========================================
+   INDICADOR DE CARGA
+========================================== */
+
+.acceso-spinner {
+    width: 23px;
+    height: 23px;
+
+    border: 3px solid rgba(255,255,255,.3);
+    border-top-color: #fff;
+    border-radius: 50%;
+
+    animation: girarAcceso .7s linear infinite;
+}
+
+/* ==========================================
+   ANIMACIONES
+========================================== */
+
+@keyframes entradaMarca {
+    from {
+        opacity: 0;
+        transform: translateY(-18px);
     }
-  });
-});
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes entradaPlano {
+    from {
+        opacity: 0;
+        transform: translateX(-30px);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+@keyframes entradaFormulario {
+    from {
+        opacity: 0;
+        transform: translateY(25px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes iluminarLote {
+    0%, 100% {
+        fill-opacity: .45;
+    }
+    50% {
+        fill-opacity: .85;
+    }
+}
+
+@keyframes girarAcceso {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+/* ==========================================
+   TABLETAS
+========================================== */
+
+@media (max-width: 1000px) {
+
+    .acceso-contenedor {
+        grid-template-columns: 50% 50%;
+    }
+
+    .acceso-marca {
+        padding-top: 45px;
+    }
+
+    .acceso-marca span {
+        letter-spacing: 5px;
+    }
+
+    .acceso-marca h1 {
+        font-size: 32px;
+    }
+
+    .acceso-panel {
+        padding: 45px 8%;
+    }
+
+    .acceso-titulo {
+        font-size: 49px;
+    }
+}
+
+/* ==========================================
+   CELULARES
+========================================== */
+
+@media (max-width: 760px) {
+
+    .acceso-contenedor {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .acceso-visual {
+        flex: none;
+        width: 100%;
+    }
+
+    .acceso-marca {
+        padding: 29px 7% 0;
+    }
+
+    .acceso-marca span {
+        font-size: 13px;
+        letter-spacing: 5px;
+        margin-bottom: 4px;
+    }
+
+    .acceso-marca h1 {
+        font-size: clamp(25px, 6.6vw, 37px);
+        letter-spacing: -1px;
+    }
+
+    .acceso-ilustracion {
+        min-height: 0;
+        height: clamp(155px, 43vw, 260px);
+        flex: none;
+        overflow: hidden;
+        margin-top: 10px;
+    }
+
+    .acceso-ilustracion svg {
+        position: absolute;
+        width: 100%;
+        top: -12%;
+    }
+
+    .acceso-ilustracion::after {
+        background: linear-gradient(
+            to bottom,
+            transparent 65%,
+            #fffaf3 100%
+        );
+    }
+
+    .acceso-panel {
+        padding: 12px 7% 40px;
+        align-items: flex-start;
+    }
+
+    .acceso-formulario {
+        max-width: 520px;
+    }
+
+    .acceso-titulo {
+        font-size: clamp(40px, 10vw, 58px);
+        margin-bottom: 27px;
+        letter-spacing: -1.8px;
+    }
+
+    .acceso-campo {
+        margin-bottom: 19px;
+    }
+
+    .acceso-campo label {
+        font-size: 16px;
+        margin-bottom: 7px;
+    }
+
+    .acceso-control input,
+    .acceso-control select {
+        height: 51px;
+        font-size: 16px;
+        padding-left: 15px;
+    }
+
+    .acceso-boton {
+        min-height: 55px;
+        margin-top: 27px;
+        font-size: 19px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    .acceso-inmobiliario * {
+        animation: none !important;
+        transition: none !important;
+    }
+}
+
+/* ==========================================
+   AJUSTE DE TAMAÑO PARA COMPUTADORAS
+========================================== */
+
+@media (min-width: 761px) {
+
+    .acceso-contenedor {
+        min-height: 100dvh;
+        grid-template-columns: 55% 45%;
+    }
+
+    .acceso-visual {
+        min-height: 0;
+    }
+
+    .acceso-marca {
+        padding: 28px 0 0 7%;
+    }
+
+    .acceso-marca span {
+        font-size: 15px;
+        letter-spacing: 6px;
+        margin-bottom: 5px;
+    }
+
+    .acceso-marca h1 {
+        font-size: clamp(28px, 3vw, 42px);
+    }
+
+    .acceso-ilustracion {
+        min-height: 0;
+        margin-top: 5px;
+    }
+
+    .acceso-ilustracion svg {
+        position: absolute;
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+    }
+
+    .acceso-panel {
+        padding: 25px 10% 25px 5%;
+    }
+
+    .acceso-formulario {
+        max-width: 390px;
+    }
+
+    .acceso-titulo {
+        font-size: clamp(38px, 4vw, 57px);
+        margin-bottom: 26px;
+        letter-spacing: -1.5px;
+    }
+
+    .acceso-campo {
+        margin-bottom: 17px;
+    }
+
+    .acceso-campo label {
+        font-size: 15px;
+        margin-bottom: 6px;
+    }
+
+    .acceso-control input,
+    .acceso-control select {
+        height: 46px;
+        font-size: 15px;
+        border-radius: 8px;
+    }
+
+    .acceso-boton {
+        min-height: 49px;
+        padding: 11px 18px;
+        margin-top: 24px;
+        font-size: 18px;
+        border-radius: 8px;
+    }
+
+    .acceso-boton svg {
+        width: 25px;
+        height: 25px;
+    }
+
+    .acceso-alerta {
+        margin-bottom: 14px;
+        padding: 11px 36px 11px 14px;
+        font-size: 13px;
+    }
+}
+
+</style>
+
+
+<div class="acceso-inmobiliario">
+
+    <main class="acceso-contenedor">
+
+        <!-- =================================
+             PANEL IZQUIERDO
+        ================================== -->
+
+        <section class="acceso-visual">
+
+            <div class="acceso-marca">
+
+                <span>SISTEMA DE</span>
+
+                <h1>Gestión Inmobiliaria</h1>
+
+            </div>
+
+            <!-- ILUSTRACIÓN INTEGRADA EN SVG -->
+
+            <div class="acceso-ilustracion">
+
+                <svg viewBox="0 0 850 760"
+                     xmlns="http://www.w3.org/2000/svg"
+                     aria-hidden="true">
+
+                    <defs>
+
+                        <!-- Líneas arquitectónicas -->
+
+                        <pattern id="accesoRayado"
+                                 width="4"
+                                 height="4"
+                                 patternUnits="userSpaceOnUse"
+                                 patternTransform="rotate(30)">
+
+                            <path d="M0 0V4"
+                                  stroke="#183650"
+                                  stroke-width=".65"
+                                  opacity=".4"/>
+
+                        </pattern>
+
+                        <pattern id="accesoVentanas"
+                                 width="9"
+                                 height="9"
+                                 patternUnits="userSpaceOnUse">
+
+                            <path d="M1 0V9"
+                                  stroke="#17334d"
+                                  stroke-width="1"/>
+
+                        </pattern>
+
+                        <!-- Árbol arquitectónico -->
+
+                        <g id="accesoArbol"
+                           stroke="#30485c"
+                           stroke-width="1"
+                           fill="none">
+
+                            <path d="M0 0L0 -42
+                                     M0 -15L-10 -27
+                                     M0 -22L11 -32
+                                     M0 -30L-5 -40"/>
+
+                            <path d="M-12 -20
+                                     Q-25 -25 -18 -36
+                                     Q-26 -50 -12 -53
+                                     Q-10 -66 2 -58
+                                     Q15 -65 19 -49
+                                     Q29 -43 19 -32
+                                     Q20 -19 7 -20
+                                     Q0 -14 -12 -20Z"
+                                  fill="#f5eee2"/>
+
+                            <path d="M-12 -25
+                                     Q-21 -36 -10 -43
+                                     M-5 -23Q-15 -40 1 -52
+                                     M4 -25Q15 -40 5 -54
+                                     M9 -28Q22 -37 13 -46
+                                     M-15 -37L12 -33
+                                     M-10 -48L15 -41"/>
+
+                        </g>
+
+                        <!-- Ciprés -->
+
+                        <g id="accesoCipres"
+                           stroke="#203b53"
+                           stroke-width="1">
+
+                            <path d="M0 0V-91"
+                                  fill="none"/>
+
+                            <path d="M0 -100
+                                     Q-7 -84 -10 -53
+                                     Q-15 -12 0 -7
+                                     Q15 -15 9 -55
+                                     Q7 -84 0 -100Z"
+                                  fill="#e6e6dd"/>
+
+                            <path d="M0 -96
+                                     L-5 -55
+                                     L2 -65
+                                     L-7 -35
+                                     L4 -50
+                                     L-6 -22
+                                     L7 -42
+                                     L0 -10"
+                                  fill="none"/>
+
+                            <path d="M0 -88V-10"
+                                  stroke-width="1.5"
+                                  fill="none"/>
+
+                        </g>
+
+                        <linearGradient id="accesoVidrio"
+                                        x1="0"
+                                        y1="0"
+                                        x2="1"
+                                        y2="1">
+
+                            <stop offset="0%"
+                                  stop-color="#f2eee3"/>
+
+                            <stop offset="100%"
+                                  stop-color="#b4c0c5"/>
+
+                        </linearGradient>
+
+                    </defs>
+
+                    <!-- Líneas decorativas de cobre -->
+
+                    <g fill="none"
+                       stroke="#be7148"
+                       stroke-width="1"
+                       opacity=".65">
+
+                        <circle cx="180"
+                                cy="215"
+                                r="190"/>
+
+                        <path d="M65 0V445
+                                 M0 245L535 65
+                                 M0 280L575 84
+                                 M120 90L845 445
+                                 M60 590L820 260
+                                 M285 760L850 475"/>
+
+                    </g>
+
+                    <!-- Superficie del terreno -->
+
+                    <g stroke="#29435b"
+                       stroke-width="1.1"
+                       stroke-linejoin="round">
+
+                        <path d="M-65 358
+                                 L341 180
+                                 L835 406
+                                 L304 704
+                                 L-65 540Z"
+                              fill="#fbf4e9"/>
+
+                        <!-- Manzanas -->
+
+                        <path d="M-60 386
+                                 L351 211
+                                 L586 315
+                                 L174 502Z"
+                              fill="#f8f0e3"/>
+
+                        <path d="M-55 452
+                                 L147 529
+                                 L45 594
+                                 L-55 545Z"
+                              fill="#fcf6ed"/>
+
+                        <path d="M233 534
+                                 L626 353
+                                 L808 432
+                                 L390 636Z"
+                              fill="#fcf6ed"/>
+
+                        <!-- División de lotes -->
+
+                        <g fill="none"
+                           stroke-width=".95">
+
+                            <path d="M18 353L237 474
+                                     M69 331L290 450
+                                     M121 309L343 426
+                                     M173 287L396 402
+                                     M225 265L449 378
+                                     M277 243L502 354
+                                     M329 220L555 330"/>
+
+                            <path d="M282 511L445 609
+                                     M332 488L495 585
+                                     M382 465L545 560
+                                     M432 442L595 536
+                                     M482 419L645 511
+                                     M532 396L695 487
+                                     M582 373L745 462"/>
+
+                        </g>
+
+                        <!-- Lote destacado -->
+
+                        <path class="lote-destacado"
+                              d="M382 465
+                                 L432 442
+                                 L595 536
+                                 L545 560Z"
+                              fill="#d78655"
+                              stroke="#a85c35"
+                              stroke-width="1.5"/>
+
+                        <!-- Avenida curva -->
+
+                        <path d="M-60 485
+                                 C165 532 167 568 154 627
+                                 C144 679 196 729 271 783
+                                 L335 755
+                                 C246 699 210 653 220 616
+                                 C237 557 298 528 392 483
+                                 L678 349
+                                 Q728 323 661 291
+                                 L502 221
+                                 L468 238
+                                 L613 305
+                                 Q646 320 610 340
+                                 L284 487
+                                 Q215 521 178 509
+                                 L-60 428Z"
+                              fill="#f4e8d8"/>
+
+                        <path d="M-60 465
+                                 C162 518 205 552 190 625
+                                 C178 685 226 721 300 773"
+                              fill="none"
+                              stroke="#ae8261"
+                              stroke-dasharray="13 10"/>
+
+                        <path d="M188 541
+                                 Q232 535 315 495
+                                 L642 340
+                                 Q691 315 635 293
+                                 L491 228"
+                              fill="none"
+                              stroke="#ae8261"
+                              stroke-dasharray="13 10"/>
+
+                        <!-- Caminos laterales -->
+
+                        <path d="M-40 365L357 195L609 303
+                                 M-30 409L174 493L566 316
+                                 M234 548L393 650L827 435"
+                              fill="none"
+                              stroke-width="2"/>
+
+                    </g>
+
+                    <!-- Árboles detrás de la vivienda -->
+
+                    <g>
+
+                        <use href="#accesoCipres"
+                             transform="translate(77 207) scale(.95)"/>
+
+                        <use href="#accesoCipres"
+                             transform="translate(110 191) scale(1.12)"/>
+
+                        <use href="#accesoArbol"
+                             transform="translate(38 230) scale(1.4)"/>
+
+                        <use href="#accesoCipres"
+                             transform="translate(504 236) scale(.9)"/>
+
+                        <use href="#accesoCipres"
+                             transform="translate(530 249) scale(.77)"/>
+
+                        <use href="#accesoArbol"
+                             transform="translate(578 271) scale(1.2)"/>
+
+                    </g>
+
+                    <!-- Vivienda arquitectónica -->
+
+                    <g stroke="#203a54"
+                       stroke-linejoin="round"
+                       stroke-width="1.8">
+
+                        <!-- Base -->
+
+                        <path d="M30 268
+                                 L268 168
+                                 L525 279
+                                 L282 401Z"
+                              fill="#f2e8d9"/>
+
+                        <!-- Fachada izquierda -->
+
+                        <path d="M35 208
+                                 L208 281
+                                 L208 370
+                                 L35 296Z"
+                              fill="#f7f0e5"/>
+
+                        <path d="M35 208
+                                 L208 281
+                                 L208 370
+                                 L35 296Z"
+                              fill="url(#accesoRayado)"/>
+
+                        <!-- Fachada central -->
+
+                        <path d="M208 281
+                                 L297 244
+                                 L297 329
+                                 L208 370Z"
+                              fill="url(#accesoVidrio)"/>
+
+                        <path d="M208 281
+                                 L297 244
+                                 L297 329
+                                 L208 370Z"
+                              fill="url(#accesoVentanas)"/>
+
+                        <!-- Fachada posterior -->
+
+                        <path d="M284 189
+                                 L430 252
+                                 L430 327
+                                 L284 267Z"
+                              fill="#f9f2e9"/>
+
+                        <path d="M304 211
+                                 L413 260
+                                 L413 310
+                                 L304 262Z"
+                              fill="url(#accesoVidrio)"/>
+
+                        <path d="M304 211
+                                 L413 260
+                                 L413 310
+                                 L304 262Z"
+                              fill="url(#accesoVentanas)"/>
+
+                        <!-- Volumen derecho -->
+
+                        <path d="M430 252
+                                 L511 217
+                                 L511 293
+                                 L430 327Z"
+                              fill="#f3eadd"/>
+
+                        <path d="M430 252
+                                 L511 217
+                                 L511 293
+                                 L430 327Z"
+                              fill="url(#accesoRayado)"/>
+
+                        <!-- Ventana lateral -->
+
+                        <path d="M58 244
+                                 L181 296
+                                 L181 337
+                                 L58 285Z"
+                              fill="url(#accesoVidrio)"/>
+
+                        <path d="M58 244
+                                 L181 296
+                                 L181 337
+                                 L58 285Z"
+                              fill="url(#accesoVentanas)"/>
+
+                        <!-- Techo en forma de U -->
+
+                        <path d="M35 208
+                                 L268 110
+                                 L511 217
+                                 L430 252
+                                 L284 189
+                                 L205 222
+                                 L297 244
+                                 L208 281Z"
+                              fill="#fffaf0"/>
+
+                        <path d="M52 208
+                                 L268 118
+                                 L493 217
+                                 L430 244
+                                 L284 181
+                                 L185 223
+                                 L277 245
+                                 L208 273Z"
+                              fill="#faf2e6"
+                              stroke-width="1"/>
+
+                        <!-- Detalles del techo -->
+
+                        <path d="M35 208
+                                 L35 219
+                                 L208 292
+                                 L297 255
+                                 L297 244
+
+                                 M208 281V292
+
+                                 M430 252V263
+                                 L511 228V217"
+                              fill="none"/>
+
+                        <!-- Escaleras -->
+
+                        <g fill="none" stroke-width="1">
+
+                            <path d="M237 358L309 325L360 348L286 382Z"/>
+
+                            <path d="M248 363L320 330
+                                     M258 368L330 335
+                                     M269 373L341 340
+                                     M279 378L351 345"/>
+
+                        </g>
+
+                    </g>
+
+                    <!-- Vegetación central -->
+
+                    <g>
+
+                        <use href="#accesoArbol"
+                             transform="translate(335 318) scale(1.2)"/>
+
+                        <use href="#accesoArbol"
+                             transform="translate(380 344) scale(.75)"/>
+
+                        <use href="#accesoArbol"
+                             transform="translate(104 371) scale(.9)"/>
+
+                        <use href="#accesoCipres"
+                             transform="translate(62 390) scale(.8)"/>
+
+                        <use href="#accesoCipres"
+                             transform="translate(82 401) scale(.65)"/>
+
+                        <use href="#accesoArbol"
+                             transform="translate(465 331) scale(.9)"/>
+
+                        <use href="#accesoArbol"
+                             transform="translate(518 321) scale(.75)"/>
+
+                    </g>
+
+                    <!-- Vegetación de las calles -->
+
+                    <g>
+
+                        <use href="#accesoArbol"
+                             transform="translate(680 385) scale(.85)"/>
+
+                        <use href="#accesoArbol"
+                             transform="translate(730 413) scale(1.1)"/>
+
+                        <use href="#accesoCipres"
+                             transform="translate(645 499) scale(.85)"/>
+
+                        <use href="#accesoCipres"
+                             transform="translate(663 507) scale(1.1)"/>
+
+                        <use href="#accesoArbol"
+                             transform="translate(95 543) scale(.9)"/>
+
+                        <use href="#accesoCipres"
+                             transform="translate(36 547) scale(.85)"/>
+
+                        <use href="#accesoCipres"
+                             transform="translate(55 557) scale(1.1)"/>
+
+                        <use href="#accesoArbol"
+                             transform="translate(369 667) scale(1.4)"/>
+
+                        <use href="#accesoCipres"
+                             transform="translate(438 692) scale(1.3)"/>
+
+                        <use href="#accesoCipres"
+                             transform="translate(467 682) scale(1.05)"/>
+
+                        <use href="#accesoArbol"
+                             transform="translate(510 659) scale(.95)"/>
+
+                        <use href="#accesoArbol"
+                             transform="translate(560 635) scale(.8)"/>
+
+                        <use href="#accesoArbol"
+                             transform="translate(730 565) scale(1.2)"/>
+
+                    </g>
+
+                    <!-- Líneas técnicas finales -->
+
+                    <g fill="none"
+                       stroke="#b86e43"
+                       stroke-width=".8"
+                       opacity=".55">
+
+                        <path d="M0 680L760 350
+                                 M45 735L809 396
+                                 M333 731L795 522
+                                 M520 707L783 707"/>
+
+                    </g>
+
+                </svg>
+
+            </div>
+
+        </section>
+
+        <!-- =================================
+             FORMULARIO DE INICIO DE SESIÓN
+        ================================== -->
+
+        <section class="acceso-panel">
+
+            <div class="acceso-formulario">
+
+                <h2 class="acceso-titulo">
+                    Iniciar sesión
+                </h2>
+
+                <!-- MENSAJES DE FLASK -->
+
+                {% with messages = get_flashed_messages(with_categories=true) %}
+
+                    {% if messages %}
+
+                        {% for category, message in messages %}
+
+                            <div class="acceso-alerta acceso-alerta-{{ category }}"
+                                 role="alert">
+
+                                {% if message == 'Please log in to access this page.' %}
+
+                                    Inicia sesión para acceder al sistema.
+
+                                {% else %}
+
+                                    {{ message }}
+
+                                {% endif %}
+
+                                <button type="button"
+                                        class="acceso-cerrar"
+                                        aria-label="Cerrar mensaje"
+                                        onclick="this.parentElement.remove()">
+
+                                    &times;
+
+                                </button>
+
+                            </div>
+
+                        {% endfor %}
+
+                    {% endif %}
+
+                {% endwith %}
+
+                <form method="POST"
+                      autocomplete="off"
+                      id="loginForm">
+
+                    <!-- USUARIO -->
+
+                    <div class="acceso-campo">
+
+                        <label for="usuario">
+                            Usuario
+                        </label>
+
+                        <div class="acceso-control">
+
+                            <input type="text"
+                                   name="usuario"
+                                   id="usuario"
+                                   placeholder="Ingresa tu usuario"
+                                   autocomplete="username"
+                                   required>
+
+                        </div>
+
+                    </div>
+
+                    <!-- CONTRASEÑA -->
+
+                    <div class="acceso-campo">
+
+                        <label for="password">
+                            Contraseña
+                        </label>
+
+                        <div class="acceso-control">
+
+                            <input type="password"
+                                   name="password"
+                                   id="password"
+                                   placeholder="Ingresa tu contraseña"
+                                   autocomplete="current-password"
+                                   required>
+
+                            <button type="button"
+                                    class="acceso-ojo"
+                                    id="togglePasswordBtn"
+                                    aria-label="Mostrar contraseña"
+                                    aria-controls="password"
+                                    aria-pressed="false"
+                                    onclick="togglePassword()">
+
+                                <svg class="acceso-icono"
+                                     viewBox="0 0 24 24"
+                                     aria-hidden="true">
+
+                                    <path d="M2 12
+                                             Q12 -2 22 12
+                                             Q12 26 2 12Z"/>
+
+                                    <circle cx="12"
+                                            cy="12"
+                                            r="3.5"/>
+
+                                    <path id="lineaOjo"
+                                          d="M3 3L21 21"
+                                          style="display:none"/>
+
+                                </svg>
+
+                            </button>
+
+                        </div>
+
+                    </div>
+
+                    <!-- LOTIZACIÓN -->
+
+                    <div class="acceso-campo">
+
+                        <label for="lotizacion_id">
+                            Lotización
+                        </label>
+
+                        <div class="acceso-control">
+
+                            <select name="lotizacion_id"
+                                    id="lotizacion_id"
+                                    required>
+
+                                <option value="">
+                                    Selecciona una lotización
+                                </option>
+
+                                {% for l in lotizaciones %}
+
+                                    <option value="{{ l.id }}">
+                                        {{ l.nombre }}
+                                    </option>
+
+                                {% endfor %}
+
+                            </select>
+
+                            <svg class="acceso-icono acceso-flecha"
+                                 viewBox="0 0 24 24"
+                                 aria-hidden="true">
+
+                                <path d="M5 9L12 16L19 9"/>
+
+                            </svg>
+
+                        </div>
+
+                    </div>
+
+                    <!-- BOTÓN DE INGRESO -->
+
+                    <button type="submit"
+                            class="acceso-boton"
+                            id="submitBtn">
+
+                        Ingresar
+
+                        <svg class="acceso-icono"
+                             viewBox="0 0 24 24"
+                             aria-hidden="true">
+
+                            <path d="M3 12H21
+                                     M14 5L21 12L14 19"/>
+
+                        </svg>
+
+                    </button>
+
+                </form>
+
+            </div>
+
+        </section>
+
+    </main>
+
+</div>
+
+
+<script>
+
+    // ==========================================
+    // MOSTRAR Y OCULTAR CONTRASEÑA
+    // ==========================================
+
+    function togglePassword() {
+
+        const passwordInput =
+            document.getElementById("password");
+
+        const boton =
+            document.getElementById("togglePasswordBtn");
+
+        const linea =
+            document.getElementById("lineaOjo");
+
+        const mostrar =
+            passwordInput.type === "password";
+
+        passwordInput.type =
+            mostrar ? "text" : "password";
+
+        linea.style.display =
+            mostrar ? "block" : "none";
+
+        boton.setAttribute(
+            "aria-pressed",
+            String(mostrar)
+        );
+
+    }
+
+    // ==========================================
+    // EFECTO DE CARGA AL INICIAR SESIÓN
+    // ==========================================
+
+    (() => {
+
+        const formulario =
+            document.getElementById("loginForm");
+
+        const boton =
+            document.getElementById("submitBtn");
+
+        const contenidoOriginal =
+            boton.innerHTML;
+
+        formulario.addEventListener("submit", function() {
+
+            boton.disabled = true;
+
+            boton.innerHTML = `
+                <span class="acceso-spinner"></span>
+                Ingresando...
+            `;
+
+        });
+
+        // Restaurar al volver desde otra página.
+
+        window.addEventListener("pageshow", function() {
+
+            boton.disabled = false;
+            boton.innerHTML = contenidoOriginal;
+
+            document.getElementById("password").type =
+                "password";
+
+            document.getElementById("lineaOjo")
+                .style.display = "none";
+
+            document.getElementById("togglePasswordBtn")
+                .setAttribute("aria-pressed", "false");
+
+        });
+
+    })();
+
 </script>
 
 {% endblock %}
