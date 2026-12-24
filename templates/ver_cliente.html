@@ -1814,7 +1814,7 @@
                   <span class="badge text-bg-success">✓ CANCELADO</span>
                   {% if c.fecha_cancelacion %}
                     <div class="small text-muted mt-1">
-                      {{ c.fecha_cancelacion.astimezone(pytz.timezone('America/Lima')).strftime('%d/%m/%Y') }}
+                      {{ c.fecha_cancelacion.strftime('%d/%m/%Y') }}
                     </div>
                   {% endif %}
                 </td>
