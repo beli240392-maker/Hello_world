@@ -68,6 +68,22 @@
         padding: 0 5px;
       }
     }
+  
+  /* ==========================================
+   PROTECCIÓN DE CAMPOS NUMÉRICOS
+   Ocultar flechas de incremento y decremento
+========================================== */
+
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+
+input[type="number"] {
+    -moz-appearance: textfield;
+    appearance: textfield;
+}
   </style>
 </head>
 
@@ -242,5 +258,49 @@
     {% include "novedades.html" %}
   {% endif %}
 
+ <script>
+
+  // ==========================================
+  // PROTECCIÓN GLOBAL DE CAMPOS NUMÉRICOS
+  // ==========================================
+
+  // Evitar cambios accidentales con la rueda del mouse.
+
+  document.addEventListener('wheel', function (e) {
+
+      const campo = e.target;
+
+      if (
+          campo instanceof HTMLInputElement &&
+          campo.type === 'number' &&
+          campo === document.activeElement
+      ) {
+          campo.blur();
+      }
+
+  }, {
+      capture: true,
+      passive: true
+  });
+
+
+  // Evitar cambios accidentales con las flechas
+  // hacia arriba y hacia abajo del teclado.
+
+  document.addEventListener('keydown', function (e) {
+
+      const campo = e.target;
+
+      if (
+          campo instanceof HTMLInputElement &&
+          campo.type === 'number' &&
+          (e.key === 'ArrowUp' || e.key === 'ArrowDown')
+      ) {
+          e.preventDefault();
+      }
+
+  }, true);
+
+</script> 
 </body>
 </html>
