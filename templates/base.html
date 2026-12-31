@@ -84,145 +84,570 @@ input[type="number"] {
     -moz-appearance: textfield;
     appearance: textfield;
 }
+/* ==========================================
+   BARRA PROFESIONAL GRIS CARBÓN
+========================================== */
+
+.barra-lotes {
+    background: linear-gradient(
+        110deg,
+        #1c1f22 0%,
+        #25292d 55%,
+        #202428 100%
+    );
+    padding: 7px 10px;
+    border-bottom: 1px solid rgba(255,255,255,.08);
+    box-shadow: 0 3px 12px rgba(0,0,0,.12);
+    position: relative;
+    z-index: 1030;
+}
+
+/* Nombre del sistema */
+
+.barra-lotes .navbar-brand {
+    display: flex;
+    align-items: center;
+    color: #ffffff;
+    font-size: 1rem;
+    font-weight: 700;
+    letter-spacing: -.25px;
+    margin-right: 16px;
+}
+
+.barra-lotes .navbar-brand i {
+    color: #ffffff;
+    font-size: 1.35rem;
+}
+
+/* Opciones principales */
+
+.barra-lotes .navbar-nav {
+    gap: 4px;
+}
+
+.barra-lotes .nav-link {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 9px 12px !important;
+    color: #e5e7eb;
+    font-size: .85rem;
+    font-weight: 500;
+    border-radius: 8px;
+    white-space: nowrap;
+    transition: background-color .2s ease,
+                color .2s ease;
+}
+
+.barra-lotes .nav-link i {
+    font-size: 1rem;
+}
+
+/* Efecto al pasar el mouse */
+
+.barra-lotes .nav-link:hover,
+.barra-lotes .nav-link:focus-visible,
+.barra-lotes .nav-link.show {
+    background: rgba(255,255,255,.11);
+    color: #ffffff;
+}
+
+/* Indicador dorado de pestaña activa */
+
+.barra-lotes .nav-link.active {
+    color: #ffffff;
+    font-weight: 600;
+}
+
+.barra-lotes .nav-link.active::before {
+    content: "";
+    position: absolute;
+    bottom: 0;
+    left: 12%;
+    width: 76%;
+    height: 3px;
+    border-radius: 10px;
+    background: linear-gradient(
+        90deg,
+        #e9a916,
+        #ffcf49
+    );
+}
+
+/* Flechas de menús */
+
+.barra-lotes .dropdown-toggle::after {
+    margin-left: 3px;
+    vertical-align: middle;
+    transition: transform .2s ease;
+}
+
+.barra-lotes .dropdown-toggle.show::after {
+    transform: rotate(180deg);
+}
+
+/* Menús desplegables */
+
+.barra-lotes .dropdown-menu {
+    background: linear-gradient(
+        145deg,
+        #303539,
+        #262a2e
+    );
+    border: 1px solid rgba(255,255,255,.09);
+    border-radius: 13px;
+    padding: 7px;
+    min-width: 225px;
+    margin-top: 8px;
+    box-shadow: 0 12px 30px rgba(0,0,0,.22);
+}
+
+.barra-lotes .dropdown-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+    border-radius: 8px;
+    color: #f1f3f5;
+    font-size: .85rem;
+    font-weight: 500;
+    transition: background-color .2s ease,
+                color .2s ease;
+}
+
+.barra-lotes .dropdown-item i {
+    color: #e5e7eb;
+    font-size: 1.05rem;
+}
+
+.barra-lotes .dropdown-item:hover,
+.barra-lotes .dropdown-item:focus,
+.barra-lotes .dropdown-item.active {
+    background: rgba(255,255,255,.10);
+    color: #ffffff;
+}
+
+.barra-lotes .dropdown-item:hover i,
+.barra-lotes .dropdown-item.active i {
+    color: #ffca35;
+}
+
+.barra-lotes .dropdown-menu li + li {
+    border-top: 1px solid rgba(255,255,255,.10);
+    margin-top: 4px;
+    padding-top: 4px;
+}
+
+/* SUPERADMIN */
+
+.barra-lotes .nav-link.destacado {
+    color: #ffca35;
+    background: rgba(255,193,7,.11);
+    border: 1px solid rgba(255,193,7,.12);
+    border-radius: 9px;
+    font-weight: 650;
+    padding: 8px 14px !important;
+}
+
+.barra-lotes .destacado i {
+    color: #ffca35;
+    font-size: 1.05rem;
+}
+
+.barra-lotes .nav-link.destacado:hover {
+    background: rgba(255,193,7,.20);
+    color: #ffda68;
+}
+
+/* Zona derecha */
+
+.barra-lotes .cuenta {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-left: 12px;
+}
+
+/* Proyecto seleccionado */
+
+.barra-lotes .proyecto {
+    display: block;
+    color: #ffffff;
+    font-size: .84rem;
+    font-weight: 600;
+    max-width: 180px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    padding: 6px 5px;
+}
+
+.barra-lotes .proyecto i {
+    color: #f1f3f5;
+    font-size: 1rem;
+}
+
+/* Botón cambiar */
+
+.barra-lotes .btn-outline-light {
+    background: transparent;
+    border: 1px solid rgba(255,255,255,.65);
+    border-radius: 8px;
+    color: #ffffff;
+    font-size: .8rem;
+    font-weight: 500;
+    padding: 7px 14px;
+    transition: all .2s ease;
+}
+
+.barra-lotes .btn-outline-light:hover {
+    background: #ffffff;
+    color: #212529;
+    border-color: #ffffff;
+}
+
+/* Botón salir */
+
+.barra-lotes .btn-danger {
+    background: linear-gradient(
+        135deg,
+        #dc4545,
+        #c9363d
+    );
+    border: 1px solid rgba(255,255,255,.08);
+    border-radius: 8px;
+    color: #ffffff;
+    font-size: .8rem;
+    font-weight: 600;
+    padding: 7px 14px;
+    transition: all .2s ease;
+}
+
+.barra-lotes .btn-danger:hover {
+    background: #b92e38;
+    box-shadow: 0 3px 10px rgba(220,53,69,.22);
+}
+
+/* Botón de menú móvil */
+
+.barra-lotes .navbar-toggler {
+    border: 1px solid rgba(255,255,255,.18);
+    border-radius: 9px;
+    padding: 6px 9px;
+}
+
+.barra-lotes .navbar-toggler:focus {
+    box-shadow: 0 0 0 3px rgba(255,193,7,.20);
+}
+
+/* Pantallas grandes */
+
+@media (min-width: 1400px) {
+
+    .barra-lotes .navbar-brand {
+        padding-right: 18px;
+        border-right: 1px solid rgba(255,255,255,.18);
+    }
+
+    .barra-lotes .navbar-nav {
+        align-items: center;
+    }
+
+    .barra-lotes .navbar-collapse {
+        flex-wrap: wrap;
+        gap: 6px;
+    }
+
+    .barra-lotes .cuenta {
+        margin-left: auto;
+    }
+}
+
+/* Laptops pequeñas, tablets y celulares */
+
+@media (max-width: 1399.98px) {
+
+    .barra-lotes {
+        padding: 8px 5px;
+    }
+
+    .barra-lotes .navbar-collapse {
+        padding: 12px 0 5px;
+    }
+
+    .barra-lotes .nav-link {
+        width: 100%;
+        padding: 12px 14px !important;
+        font-size: .9rem;
+    }
+
+    .barra-lotes .nav-link.active {
+        background: rgba(255,255,255,.06);
+    }
+
+    .barra-lotes .nav-link.active::before {
+        left: 0;
+        bottom: 15%;
+        width: 3px;
+        height: 70%;
+    }
+
+    .barra-lotes .dropdown-menu {
+        margin: 5px 0 8px;
+        box-shadow: none;
+    }
+
+    .barra-lotes .cuenta {
+        display: flex;
+        flex-wrap: wrap;
+        padding-top: 14px;
+        margin: 14px 0 0;
+        border-top: 1px solid rgba(255,255,255,.12);
+    }
+
+    .barra-lotes .proyecto {
+        width: 100%;
+        max-width: 100%;
+        white-space: normal;
+    }
+
+    .barra-lotes .btn-outline-light,
+    .barra-lotes .btn-danger {
+        flex: 1;
+        padding: 10px;
+    }
+}
   </style>
 </head>
 
 <body>
   {% if current_user.is_authenticated %}
-  <nav class="navbar navbar-expand-lg navbar-dark bg-dark mb-3">
-    <div class="container-fluid">
+  <!-- ICONOS PROFESIONALES -->
+<link rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
 
-      <a class="navbar-brand" href="{{ url_for('home') }}">
-        🏡 Sistema de Lotes
+<nav class="navbar navbar-expand-xxl navbar-dark barra-lotes mb-3"
+     aria-label="Principal">
+
+  {% set pagina = request.endpoint %}
+  {% set administra = current_user.rol in ('admin','superadmin') %}
+
+  <!-- GENERADOR DE ENLACES DEL MENÚ -->
+
+  {% macro enlace(ruta, texto, icono='', guia='', sub=false) %}
+
+    <li class="nav-item">
+
+      <a href="{{ url_for(ruta) }}"
+         class="{{ 'dropdown-item' if sub else 'nav-link' }}{% if pagina == ruta %} active{% endif %}{% if ruta == 'panel_superadmin' %} destacado{% endif %}"
+         {% if pagina == ruta %}aria-current="page"{% endif %}
+         {% if guia %}data-novedad="{{ guia }}"{% endif %}>
+
+        {% if icono %}
+          <i class="bi bi-{{ icono }}" aria-hidden="true"></i>
+        {% endif %}
+
+        {{ texto }}
+
       </a>
 
-      <button
-        class="navbar-toggler"
-        type="button"
-        data-bs-toggle="collapse"
-        data-bs-target="#navbarNav">
-        <span class="navbar-toggler-icon"></span>
-      </button>
+    </li>
 
-      <div class="collapse navbar-collapse" id="navbarNav">
+  {% endmacro %}
 
-        <!-- Menú principal -->
-        <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+  <div class="container-fluid">
 
-          <li class="nav-item">
-            <a class="nav-link" href="{{ url_for('home') }}">
-              Inicio
-            </a>
-          </li>
+    <!-- NOMBRE DEL SISTEMA -->
 
-          <li class="nav-item">
-            <a
-              class="nav-link"
-              data-novedad="lotes"
-              href="{{ url_for('lotes_disponibles') }}">
-              Lotes
-            </a>
-          </li>
+    <a class="navbar-brand" href="{{ url_for('home') }}">
+      <i class="bi bi-house me-2"></i>
+      Sistema de Lotes
+    </a>
 
-          <li class="nav-item">
-            <a
-              class="nav-link"
-              data-novedad="separacion"
-              href="{{ url_for('registrar_separacion') }}">
-              Registrar Separación
-            </a>
-          </li>
+    <!-- MENÚ PARA CELULARES -->
 
-          <li class="nav-item">
-            <a
-              class="nav-link"
-              data-novedad="compra"
-              href="{{ url_for('registrar_compra') }}">
-              Registrar Compra
-            </a>
-          </li>
+    <button class="navbar-toggler"
+            type="button"
+            data-bs-toggle="collapse"
+            data-bs-target="#navbarNav"
+            aria-controls="navbarNav"
+            aria-expanded="false"
+            aria-label="Abrir o cerrar menú">
 
-          <li class="nav-item">
-            <a class="nav-link" href="{{ url_for('buscar_cliente') }}">
-              Buscar Cliente
-            </a>
-          </li>
+      <span class="navbar-toggler-icon"></span>
 
-          {% if current_user.is_authenticated and current_user.rol in ('admin', 'superadmin') %}
-          <li class="nav-item">
-            <a class="nav-link" href="{{ url_for('agregar_lotes') }}">
-              Agregar Lotes
-            </a>
-          </li>
-          {% endif %}
+    </button>
 
-          <li class="nav-item">
-            <a class="nav-link" href="{{ url_for('reportes') }}">
-              📊 Reportes
-            </a>
-          </li>
+    <div class="collapse navbar-collapse" id="navbarNav">
 
-          <li class="nav-item">
-            <a class="nav-link" href="{{ url_for('vouchers') }}">
-              📑 Vouchers
-            </a>
-          </li>
+      <ul class="navbar-nav me-auto">
 
-          {% if current_user.is_authenticated and current_user.rol == 'superadmin' %}
-          <li class="nav-item">
-            <a
-              class="nav-link text-warning fw-bold"
-              href="{{ url_for('panel_superadmin') }}">
-              🛡️ Superadmin
-            </a>
-          </li>
-          {% endif %}
+        <!-- INICIO -->
 
-          {% if current_user.is_authenticated and current_user.rol in ('admin', 'superadmin') %}
-          <li class="nav-item">
-            <a
-              class="nav-link"
-              data-novedad="documentos"
-              href="{{ url_for('documentos') }}">
-              📁 Documentos
-            </a>
-          </li>
-          {% endif %}
+        {{ enlace('home','Inicio') }}
 
-        </ul>
+        <!-- LOTES -->
 
-        <!-- Lado derecho -->
-        <ul class="navbar-nav">
+        <li class="nav-item dropdown">
 
+          <button
+            type="button"
+            data-bs-toggle="dropdown"
+            aria-expanded="false"
+            class="nav-link dropdown-toggle {{ 'active' if pagina in ('lotes_disponibles','agregar_lotes','detalle_lote') else '' }}">
 
-          {% if lotizacion %}
-          <li class="nav-item">
-            <span class="navbar-text text-white me-3">
-              📍 <strong>{{ lotizacion.nombre }}</strong>
-            </span>
-          </li>
-          {% endif %}
+            Lotes
 
-          <li class="nav-item me-2">
-            <a
-              href="{{ url_for('seleccionar_lotizacion') }}"
-              class="btn btn-outline-light btn-sm">
-              Cambiar
-            </a>
-          </li>
+          </button>
 
-          <li class="nav-item">
-            <a
-              href="{{ url_for('logout') }}"
-              class="btn btn-danger btn-sm">
-              Salir
-            </a>
-          </li>
+          <ul class="dropdown-menu dropdown-menu-dark">
 
-        </ul>
+            {{ enlace(
+                'lotes_disponibles',
+                'Ver lotes',
+                'layers',
+                'lotes',
+                true
+            ) }}
+
+            {% if administra %}
+
+              {{ enlace(
+                  'agregar_lotes',
+                  'Agregar lotes',
+                  'plus-square',
+                  sub=true
+              ) }}
+
+            {% endif %}
+
+          </ul>
+
+        </li>
+
+        <!-- OPERACIONES -->
+
+        <li class="nav-item dropdown">
+
+          <button
+            type="button"
+            data-bs-toggle="dropdown"
+            aria-expanded="false"
+            class="nav-link dropdown-toggle {{ 'active' if pagina in ('registrar_separacion','registrar_compra') else '' }}">
+
+            Operaciones
+
+          </button>
+
+          <ul class="dropdown-menu dropdown-menu-dark">
+
+            {{ enlace(
+                'registrar_separacion',
+                'Registrar separación',
+                'tag',
+                'separacion',
+                true
+            ) }}
+
+            {{ enlace(
+                'registrar_compra',
+                'Registrar compra',
+                'cart',
+                'compra',
+                true
+            ) }}
+
+          </ul>
+
+        </li>
+
+        <!-- BUSCAR CLIENTE -->
+
+        {{ enlace(
+            'buscar_cliente',
+            'Buscar cliente',
+            'search'
+        ) }}
+
+        <!-- REPORTES -->
+
+        {{ enlace('reportes','Reportes') }}
+
+        <!-- VOUCHERS -->
+
+        {{ enlace('vouchers','Vouchers') }}
+
+        <!-- DOCUMENTOS -->
+
+        {% if administra %}
+
+          {{ enlace(
+              'documentos',
+              'Documentos',
+              guia='documentos'
+          ) }}
+
+        {% endif %}
+
+        <!-- SUPERADMIN -->
+
+        {% if current_user.rol == 'superadmin' %}
+
+          {{ enlace(
+              'panel_superadmin',
+              'Superadmin',
+              'shield'
+          ) }}
+
+        {% endif %}
+
+      </ul>
+
+      <!-- LADO DERECHO -->
+
+      <div class="cuenta">
+
+        <!-- LOTIZACIÓN ACTIVA -->
+
+        {% if lotizacion %}
+
+          <span class="proyecto"
+                title="{{ lotizacion.nombre }}">
+
+            <i class="bi bi-geo-alt me-1"></i>
+
+            {{ lotizacion.nombre }}
+
+          </span>
+
+        {% endif %}
+
+        <!-- CAMBIAR LOTIZACIÓN -->
+
+        <a class="btn btn-outline-light btn-sm"
+           href="{{ url_for('seleccionar_lotizacion') }}">
+
+          Cambiar
+
+        </a>
+
+        <!-- CERRAR SESIÓN -->
+
+        <a class="btn btn-danger btn-sm"
+           href="{{ url_for('logout') }}">
+
+          Salir
+
+        </a>
+
       </div>
+
     </div>
-  </nav>
+
+  </div>
+
+</nav>
   {% endif %}
 
   <div class="container-responsive">
