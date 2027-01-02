@@ -859,6 +859,620 @@
         {% endif %}
 
         {% if not compra.anulada and lote.estado == 'vendido' %}
+        <!-- ============================================
+     INFORMACIÓN CONTABLE DEL LOTE
+============================================= -->
+
+{% set contable = resumen_lote(compra, lote.area) %}
+
+<style>
+
+  .contable-panel {
+      margin-top: 20px;
+      margin-bottom: 20px;
+      border: 1px solid #e1e7ef;
+      border-radius: 15px;
+      background: #ffffff;
+      overflow: hidden;
+      box-shadow: 0 4px 14px rgba(15,23,42,.04);
+  }
+
+  .contable-panel summary {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      cursor: pointer;
+      padding: 16px 19px;
+      background: #f7f9fc;
+      list-style: none;
+      transition: background .2s ease;
+  }
+
+  .contable-panel summary::-webkit-details-marker {
+      display: none;
+  }
+
+  .contable-panel summary:hover {
+      background: #eef4fc;
+  }
+
+  .contable-encabezado {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+  }
+
+  .contable-icono {
+      width: 42px;
+      height: 42px;
+      flex-shrink: 0;
+      border-radius: 12px;
+      background: #e3eeff;
+      color: #0d6efd;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 21px;
+  }
+
+  .contable-titulo {
+      color: #18273b;
+      font-size: 1rem;
+      font-weight: 700;
+  }
+
+  .contable-subtitulo {
+      color: #64748b;
+      font-size: .80rem;
+      margin-top: 2px;
+  }
+
+  .contable-flecha {
+      color: #64748b;
+      transition: transform .2s ease;
+  }
+
+  .contable-panel[open] .contable-flecha {
+      transform: rotate(180deg);
+  }
+
+  .contable-contenido {
+      padding: 18px;
+      border-top: 1px solid #e5eaf2;
+  }
+
+  .contable-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 20px;
+  }
+
+  .contable-dato {
+      padding: 15px;
+      border: 1px solid #e6ebf2;
+      border-radius: 12px;
+      background: #f8fafc;
+      min-width: 0;
+  }
+
+  .contable-etiqueta {
+      color: #64748b;
+      font-size: .72rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: .025em;
+      margin-bottom: 6px;
+  }
+
+  .contable-valor {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: #172b46;
+      overflow-wrap: anywhere;
+  }
+
+  .contable-dato.destacado {
+      background: #edf5ff;
+      border-color: #d6e8ff;
+  }
+
+  .contable-dato.destacado .contable-valor {
+      color: #0d6efd;
+  }
+
+  .contable-seccion {
+      font-weight: 700;
+      font-size: .92rem;
+      color: #1e293b;
+      margin-bottom: 12px;
+  }
+
+  .contable-tabla {
+      width: 100%;
+      font-size: .83rem;
+      border-collapse: collapse;
+      white-space: nowrap;
+  }
+
+  .contable-tabla th {
+      background: #f1f5f9;
+      color: #52647a;
+      padding: 12px;
+      font-size: .73rem;
+      text-transform: uppercase;
+      font-weight: 700;
+  }
+
+  .contable-tabla td {
+      padding: 13px 12px;
+      border-bottom: 1px solid #edf0f5;
+      vertical-align: middle;
+      color: #26384e;
+  }
+
+  .contable-tabla tbody tr:hover {
+      background: #f8fbff;
+  }
+
+  .contable-tabla .contable-total td {
+      background: #edf9f2;
+      color: #167447;
+      font-weight: 700;
+  }
+
+  .contable-tabla .contable-saldo td {
+      background: #fff6e5;
+      color: #996410;
+      font-weight: 700;
+  }
+
+  .contable-copiar {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      border: 1px solid #cfe2ff;
+      background: #edf5ff;
+      color: #0d6efd;
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: .78rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all .2s ease;
+  }
+
+  .contable-copiar:hover {
+      background: #0d6efd;
+      color: #ffffff;
+  }
+
+  .contable-nota {
+      color: #64748b;
+      font-size: .77rem;
+      margin: 14px 0 0;
+      line-height: 1.5;
+  }
+
+  .contable-manual {
+      margin-top: 15px;
+  }
+
+  .contable-manual textarea {
+      width: 100%;
+      min-height: 220px;
+      padding: 12px;
+      border-radius: 10px;
+      border: 1px solid #dce5ef;
+      background: #f8fafc;
+      font-size: .85rem;
+  }
+
+  @media (max-width: 767.98px) {
+
+      .contable-grid {
+          grid-template-columns: 1fr;
+          gap: 8px;
+      }
+
+      .contable-contenido {
+          padding: 12px;
+      }
+
+      .contable-panel summary {
+          padding: 13px;
+      }
+
+      .contable-titulo {
+          font-size: .9rem;
+      }
+
+      .contable-subtitulo {
+          font-size: .74rem;
+      }
+
+      .contable-tabla td,
+      .contable-tabla th {
+          padding: 10px;
+      }
+  }
+
+</style>
+
+<details class="contable-panel">
+
+  <summary>
+
+    <div class="contable-encabezado">
+
+      <div class="contable-icono">
+        <i class="bi bi-calculator"></i>
+      </div>
+
+      <div>
+
+        <div class="contable-titulo">
+          Información contable
+        </div>
+
+        <div class="contable-subtitulo">
+          Precio por m², porcentajes y desglose de pagos
+        </div>
+
+      </div>
+
+    </div>
+
+    <i class="bi bi-chevron-down contable-flecha"></i>
+
+  </summary>
+
+  <div class="contable-contenido">
+
+    {% if contable %}
+
+      <!-- DATOS GENERALES -->
+
+      <div class="contable-grid">
+
+        <div class="contable-dato">
+
+          <div class="contable-etiqueta">
+            Área del terreno
+          </div>
+
+          <div class="contable-valor">
+            {{ "%.2f"|format(lote.area) }} m²
+          </div>
+
+        </div>
+
+        <div class="contable-dato">
+
+          <div class="contable-etiqueta">
+            Precio de venta
+          </div>
+
+          <div class="contable-valor">
+            S/ {{ "{:,.2f}".format(compra.precio) }}
+          </div>
+
+        </div>
+
+        <div class="contable-dato destacado">
+
+          <div class="contable-etiqueta">
+            Precio por metro cuadrado
+          </div>
+
+          <div class="contable-valor">
+            S/ {{ contable.unitario }}
+          </div>
+
+        </div>
+
+      </div>
+
+      <!-- AVISOS DE REVISIÓN -->
+
+      {% for aviso in contable.avisos %}
+
+        <div class="alert alert-warning py-2"
+             role="alert">
+
+          <i class="bi bi-exclamation-triangle me-1"></i>
+
+          {{ aviso }}
+
+        </div>
+
+      {% endfor %}
+
+      <!-- DESGLOSE DE PAGOS -->
+
+      <div class="contable-seccion">
+
+        <i class="bi bi-receipt me-1"></i>
+
+        Desglose de pagos
+
+      </div>
+
+      <div class="table-responsive">
+
+        <table class="contable-tabla">
+
+          <thead>
+
+            <tr>
+              <th>Concepto</th>
+              <th>Fecha</th>
+              <th>Importe</th>
+              <th>Porcentaje</th>
+              <th>Cantidad m²</th>
+              <th>Acción</th>
+            </tr>
+
+          </thead>
+
+          <tbody>
+
+            {% for fila in contable.filas %}
+
+              <tr>
+
+                <td>
+                  <strong>{{ fila[0] }}</strong>
+                </td>
+
+                <td>
+                  {{ fila[1] }}
+                </td>
+
+                <td>
+                  S/ {{ fila[2] }}
+                </td>
+
+                <td>
+                  {{ fila[3] }} %
+                </td>
+
+                <td>
+                  <strong>{{ fila[4] }} m²</strong>
+                </td>
+
+                <td>
+
+                  <button
+                    type="button"
+                    class="contable-copiar"
+                    data-concepto="{{ fila[0] }}"
+                    data-fecha="{{ fila[1] }}"
+                    data-importe="{{ fila[2] }}"
+                    data-porcentaje="{{ fila[3] }}"
+                    data-cantidad="{{ fila[4] }}"
+                    onclick="copiarDatosContables(this)">
+
+                    <i class="bi bi-copy"></i>
+
+                    Copiar
+
+                  </button>
+
+                </td>
+
+              </tr>
+
+            {% endfor %}
+
+            <!-- TOTAL ABONADO -->
+
+            <tr class="contable-total">
+
+              <td colspan="2">
+                Total abonado
+              </td>
+
+              <td>
+                S/ {{ contable.total[2] }}
+              </td>
+
+              <td>
+                {{ contable.total[3] }} %
+              </td>
+
+              <td>
+                {{ contable.total[4] }} m²
+              </td>
+
+              <td></td>
+
+            </tr>
+
+            <!-- SALDO PENDIENTE -->
+
+            {% if contable.saldo %}
+
+              <tr class="contable-saldo">
+
+                <td colspan="2">
+                  Saldo pendiente
+                </td>
+
+                <td>
+                  S/ {{ contable.saldo[2] }}
+                </td>
+
+                <td>
+                  {{ contable.saldo[3] }} %
+                </td>
+
+                <td>
+                  {{ contable.saldo[4] }} m²
+                </td>
+
+                <td></td>
+
+              </tr>
+
+            {% endif %}
+
+          </tbody>
+
+        </table>
+
+      </div>
+
+      <!-- MENSAJE DE COPIADO -->
+
+      <div id="mensajeContable"
+           class="mt-2 text-success fw-semibold"
+           role="status">
+      </div>
+
+      <!-- ALTERNATIVA PARA SERVIDORES SIN HTTPS -->
+
+      <div id="copiaContableManual"
+           class="contable-manual"
+           hidden>
+
+        <label for="textoContable"
+               class="fw-semibold mb-2">
+
+          Selecciona y copia los siguientes datos:
+
+        </label>
+
+        <textarea
+          id="textoContable"
+          readonly></textarea>
+
+      </div>
+
+      <p class="contable-nota">
+
+        <i class="bi bi-info-circle me-1"></i>
+
+        Cálculos informativos realizados sobre el precio
+        registrado de la compra. Los importes y áreas
+        equivalentes no acreditan la emisión de una boleta.
+
+      </p>
+
+      <!-- COPIAR INFORMACIÓN -->
+
+      <script>
+
+        async function copiarDatosContables(boton) {
+
+          const datos = boton.dataset;
+
+          const proyecto =
+            {{ (lotizacion.nombre if lotizacion else 'Sin proyecto')|tojson }};
+
+          const manzana = {{ lote.manzana|tojson }};
+
+          const loteNumero = {{ lote.numero|tojson }};
+
+          const area = {{ lote.area|tojson }};
+
+          const precio =
+            {{ "{:,.2f}".format(compra.precio)|tojson }};
+
+          const unitario = {{ contable.unitario|tojson }};
+
+          const texto = [
+            "DATOS PARA CONTABILIDAD",
+            "",
+            "Proyecto: " + proyecto,
+            "Manzana: " + manzana,
+            "Lote: " + loteNumero,
+            "Área total: " + area + " m²",
+            "Precio de venta: S/ " + precio,
+            "",
+            "Concepto: " + datos.concepto,
+            "Fecha registrada: " + datos.fecha,
+            "Importe: S/ " + datos.importe,
+            "Precio unitario: S/ " + unitario,
+            "Cantidad: " + datos.cantidad + " m²",
+            "Porcentaje: " + datos.porcentaje + " %"
+          ].join("\n");
+
+          const mensaje =
+            document.getElementById("mensajeContable");
+
+          const manual =
+            document.getElementById("copiaContableManual");
+
+          const campo =
+            document.getElementById("textoContable");
+
+          mensaje.textContent = "";
+          manual.hidden = true;
+
+          try {
+
+            if (
+              window.isSecureContext &&
+              navigator.clipboard &&
+              navigator.clipboard.writeText
+            ) {
+
+              await navigator.clipboard.writeText(texto);
+
+              mensaje.textContent =
+                "Datos copiados correctamente.";
+
+              setTimeout(function () {
+                mensaje.textContent = "";
+              }, 3000);
+
+              return;
+            }
+
+          } catch (error) {
+
+            // Permitir copia manual si el navegador
+            // bloquea el acceso al portapapeles.
+
+          }
+
+          campo.value = texto;
+
+          manual.hidden = false;
+
+          campo.focus();
+
+          campo.select();
+
+          campo.setSelectionRange(
+            0,
+            campo.value.length
+          );
+
+        }
+
+      </script>
+
+    {% else %}
+
+      <div class="alert alert-warning mb-0">
+
+        <i class="bi bi-exclamation-triangle me-1"></i>
+
+        No se pudo calcular la información contable.
+        Revisa el área, el precio y los importes registrados.
+
+      </div>
+
+    {% endif %}
+
+  </div>
+
+</details>
+
+<!-- FIN DE INFORMACIÓN CONTABLE -->
           <div class="action-bar operacion-actions">
 
             <a

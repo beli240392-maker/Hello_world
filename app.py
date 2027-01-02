@@ -637,6 +637,285 @@ def get_lotes(lotizacion_id):
     ]
     return jsonify(data)
 
+# ============================================================
+# INFORMACIÓN CONTABLE DEL LOTE
+# Cálculos informativos de solo lectura
+# ============================================================
+
+@app.template_global()
+def resumen_lote(c, area):
+
+    from decimal import ROUND_HALF_UP
+
+    def numero(x):
+        n = Decimal(str(x))
+
+        if not n.is_finite() or n < 0:
+            raise ValueError
+
+        return n
+
+    def dinero(n):
+        return n.quantize(
+            Decimal("0.01"),
+            rounding=ROUND_HALF_UP
+        )
+
+    def fecha(f):
+        return f.strftime("%d/%m/%Y") if f else "Sin fecha"
+
+    try:
+
+        precio = numero(c.precio)
+        area = numero(area or 0)
+
+        if (
+            not precio
+            or not area
+            or c.forma_pago not in ("credito", "contado")
+        ):
+            return None
+
+        credito = c.forma_pago == "credito"
+
+        base = (
+            numero(c.inicial or 0)
+            if credito
+            else precio
+        )
+
+        if base > precio:
+            return None
+
+        filas = []
+        avisos = []
+
+        # ----------------------------------------------------
+        # BUSCAR SEPARACIÓN CONVERTIDA EN ESTA COMPRA
+        # ----------------------------------------------------
+
+        registros = Historial.query.filter_by(
+            lote_id=c.lote_id,
+            tipo="Separación convertida"
+        ).all()
+
+        origen = [
+            h.datos_operacion
+            for h in registros
+            if isinstance(h.datos_operacion, dict)
+            and h.datos_operacion.get(
+                "compra_destino_id"
+            ) == c.id
+        ]
+
+        # ----------------------------------------------------
+        # DESGLOSAR LA SEPARACIÓN SIN SUMARLA DOS VECES
+        # ----------------------------------------------------
+
+        if len(origen) == 1:
+
+            op = origen[0].get("operacion") or {}
+
+            sep = numero(op.get("monto") or 0)
+
+            if 0 < sep <= base:
+
+                dia = str(op.get("fecha") or "")[:10]
+
+                filas.append((
+                    "Separación",
+                    dia or "Sin fecha",
+                    sep
+                ))
+
+                base -= sep
+
+            else:
+
+                avisos.append(
+                    "Revisar el importe de la separación. "
+                    "No se desglosó."
+                )
+
+        elif len(origen) > 1:
+
+            avisos.append(
+                "Hay varias separaciones vinculadas. "
+                "No se desglosaron."
+            )
+
+        elif registros:
+
+            avisos.append(
+                "Sin separación identificada para esta compra. "
+                "Se muestra el importe completo."
+            )
+
+        # ----------------------------------------------------
+        # INICIAL ADICIONAL O COMPRA AL CONTADO
+        # ----------------------------------------------------
+
+        if base:
+
+            nombre = "Inicial" if credito else "Pago total"
+
+            if filas:
+
+                nombre = (
+                    "Saldo inicial"
+                    if credito
+                    else "Saldo total"
+                )
+
+            filas.append((
+                nombre,
+                fecha(c.fecha_compra),
+                base
+            ))
+
+        # ----------------------------------------------------
+        # PAGOS REALIZADOS
+        # Cada registro de pago se contabiliza una sola vez
+        # ----------------------------------------------------
+
+        if credito:
+
+            pagos_ordenados = sorted(
+                c.pagos,
+                key=lambda x: x.id
+            )
+
+            for posicion, p in enumerate(pagos_ordenados):
+
+                dia = (
+                    p.fecha_pago - timedelta(hours=5)
+                    if p.fecha_pago
+                    else None
+                )
+
+                # Identificar las cuotas correspondientes al pago
+
+                numeros_cuotas = sorted(
+                    cuota.numero
+                    for cuota in c.cuotas
+                    if cuota.pago_id == p.id
+                )
+
+                # Identificar el último pago de una compra cancelada
+
+                es_ultimo_pago = (
+                    c.cancelado
+                    and posicion == len(pagos_ordenados) - 1
+                )
+
+                if es_ultimo_pago:
+
+                    concepto = "Saldo total"
+
+                elif len(numeros_cuotas) == 1:
+
+                    concepto = f"Cuota {numeros_cuotas[0]}"
+
+                elif len(numeros_cuotas) > 1:
+
+                    concepto = (
+                        "Cuotas "
+                        + ", ".join(
+                            str(n)
+                            for n in numeros_cuotas[:-1]
+                        )
+                        + f" y {numeros_cuotas[-1]}"
+                    )
+
+                else:
+
+                    concepto = "Pago sin cuota vinculada"
+
+                filas.append((
+                    concepto,
+                    fecha(dia),
+                    numero(p.monto)
+                ))
+
+        # ----------------------------------------------------
+        # TOTALES
+        # ----------------------------------------------------
+
+        total = sum(
+            (f[2] for f in filas),
+            Decimal(0)
+        )
+
+        dif = dinero(precio - total)
+
+        # Detectar diferencias sin modificar la compra
+
+        if dif < 0 or (c.cancelado and dif != 0):
+
+            avisos.append(
+                "El total difiere del precio. "
+                "Revisar pagos y posibles descuentos."
+            )
+
+        if sum(
+            dinero(f[2]) for f in filas
+        ) != dinero(total):
+
+            avisos.append(
+                "El redondeo por pago difiere del total "
+                "calculado sin redondear."
+            )
+
+        # ----------------------------------------------------
+        # CALCULAR PORCENTAJE Y METROS CUADRADOS
+        # ----------------------------------------------------
+
+        def linea(n, d, m):
+
+            return (
+                n,
+                d,
+                f"{dinero(m):,.2f}",
+                f"{100*m/precio:.6f}",
+                f"{area*m/precio:.6f}"
+            )
+
+        return dict(
+
+            unitario=f"{precio/area:.6f}",
+
+            avisos=avisos,
+
+            filas=[
+                linea(*f)
+                for f in filas
+            ],
+
+            total=linea(
+                "Total abonado",
+                "",
+                total
+            ),
+
+            saldo=linea(
+                "Saldo",
+                "",
+                precio-total
+            )
+            if dif > 0 and not c.cancelado
+            else None
+
+        )
+
+    except (
+        InvalidOperation,
+        ValueError,
+        TypeError,
+        AttributeError
+    ):
+
+        return None
+
 @app.route("/detalle_lote/<int:lote_id>", methods=["GET", "POST"])
 @login_required
 @lotizacion_required
